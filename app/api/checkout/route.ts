@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { calculateTax } from '@/lib/tax-rates'
 import { calculateShipping, calculateTotalWeight, isFreeShippingSlug, isShippingEligible, isPOBox, hasUnweighedItems } from '@/lib/shipping-rates'
+import { FREE_GIFT_MIN_PAID_TOTAL, freeGiftBlocked } from '@/lib/checkout-rules'
 import { validateRateId } from '@/lib/shipping'
 import { prisma } from '@/lib/db'
 import { SUPPORT_LABEL } from '@/lib/support'
@@ -138,11 +139,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No valid products' }, { status: 400 })
     }
 
-    // Check $10 threshold for free gifts ($0 products)
-    const hasGift = products.some(p => p.price === 0)
-    const paidTotal = orderItems.filter(i => i.price > 0).reduce((s, i) => s + i.price * i.quantity, 0)
-    if (hasGift && paidTotal < 10) {
-      return NextResponse.json({ error: 'Spend $10 or more to redeem your free gift' }, { status: 400 })
+    // A free ($0) gift line needs enough paid merchandise alongside it. Judged
+    // on the lines being charged — never on the product's base price, which is
+    // 0 for every variant-priced product.
+    if (freeGiftBlocked(orderItems)) {
+      return NextResponse.json({ error: `Spend $${FREE_GIFT_MIN_PAID_TOTAL} or more to redeem your free gift` }, { status: 400 })
     }
 
     // First-order perk: 10% off orders of $50+ for accounts with no paid order
