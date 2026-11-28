@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 
-// The page itself is a client component, so the SEO metadata lives on this
-// thin layout (same pattern as app/giving/layout.tsx).
+// SEO metadata for this listing. (The page is a server component now; the
+// metadata simply stayed on this thin layout.)
 export const metadata: Metadata = {
   title: 'Bundles & Sets',
-  description: 'Save with PawLL bundles: curated sets of toys, beds, and accessories for dogs and cats.',
+  description: 'PawLL bundles: matching sets, like our dog collar and leash set, that cost less than buying the pieces separately.',
   alternates: { canonical: '/bundles' },
 }
 

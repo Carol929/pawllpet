@@ -192,5 +192,20 @@ export async function getCategories() {
   return prisma.category.findMany({ orderBy: { name: 'asc' } })
 }
 
-// Static data (collections, blogPosts) moved to lib/static-data.ts
+/** Categories that currently have at least one live product (primary or tagged). */
+export async function getCategoriesWithProducts() {
+  return prisma.category.findMany({
+    where: {
+      OR: [
+        { products: { some: { status: 'live' } } },
+        { taggedProducts: { some: { status: 'live' } } },
+      ],
+    },
+    orderBy: { name: 'asc' },
+  })
+}
+
+export type ProductFilters = NonNullable<Parameters<typeof getProducts>[0]>
+
+// Static data (blogPosts) lives in lib/static-data.ts; collections in lib/collections.ts
 // to avoid pulling Prisma into client bundles

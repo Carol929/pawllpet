@@ -1988,3 +1988,20 @@ a { color: inherit; text-decoration: none; }
 }
 .quiz-cta h2 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
 .home-eyebrow { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: .2rem; }
+
+/* ---------- Collections (category landing pages) ---------- */
+.collection-chips { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.collection-chips-label { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-ink); margin-right: .35rem; }
+.collection-chip {
+  padding: .5rem 1rem; border-radius: var(--r-pill); background: var(--cream);
+  border: 1px solid #efe9e0; font-size: .88rem; font-weight: 600; color: var(--navy);
+  transition: background .2s, color .2s, border-color .2s, transform .2s;
+}
+.collection-chip:hover { background: var(--navy); color: #fff; border-color: var(--navy); transform: translateY(-2px); }
+.collection-chip--active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.collection-intro { max-width: 720px; color: #555; line-height: 1.7; font-size: 1rem; margin: .5rem 0 0; }
+.collection-meta { color: var(--muted); font-size: .9rem; margin: .5rem 0 0; }
+.collection-breadcrumb { font-size: .85rem; color: var(--muted); margin: 0 0 .5rem; }
+.collection-breadcrumb a { color: var(--gold-ink); font-weight: 600; }
+.collection-breadcrumb a:hover { text-decoration: underline; }
+@media (max-width: 600px) { .collection-chips-label { flex-basis: 100%; } }

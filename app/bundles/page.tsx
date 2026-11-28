@@ -1,13 +1,18 @@
-'use client'
-import { ProductGrid } from '@/components/ProductGrid'
-import { useProducts } from '@/lib/use-products'
+import { ListingPage } from '@/components/ListingPage'
+import { getProducts } from '@/lib/products'
 
-export default function Page() {
-  const { products, loading } = useProducts({ isBundle: 'true' })
+// Live stock and prices on every request (Prisma reads are invisible to Next's cache).
+export const dynamic = 'force-dynamic'
+
+export default async function BundlesPage() {
+  const { products } = await getProducts({ isBundle: true })
+
   return (
-    <main className="container page-stack">
-      <h1>Bundles & gift sets</h1>
-      {loading ? <p>Loading...</p> : <ProductGrid items={products} />}
-    </main>
+    <ListingPage
+      title="Bundles & Gift Sets"
+      intro="Matching sets that cost less than buying the pieces separately."
+      products={products}
+      emptyText="No bundles available right now."
+    />
   )
 }

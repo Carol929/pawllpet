@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blogPosts, collections } from '@/lib/static-data'
+import { blogPosts } from '@/lib/static-data'
 
 // ═══════════════════════════════════════════════════════════
 // Blog posts data integrity
@@ -33,34 +33,4 @@ describe('blogPosts', () => {
   })
 })
 
-// ═══════════════════════════════════════════════════════════
-// Collections data integrity
-// ═══════════════════════════════════════════════════════════
-describe('collections', () => {
-  it('is a non-empty array', () => {
-    expect(Array.isArray(collections)).toBe(true)
-    expect(collections.length).toBeGreaterThan(0)
-  })
-
-  it('each collection has slug, title, description', () => {
-    collections.forEach(c => {
-      expect(c.slug).toBeTruthy()
-      expect(typeof c.slug).toBe('string')
-      expect(c.title).toBeTruthy()
-      expect(typeof c.title).toBe('string')
-      expect(c.description).toBeTruthy()
-      expect(typeof c.description).toBe('string')
-    })
-  })
-
-  it('slugs are unique', () => {
-    const slugs = collections.map(c => c.slug)
-    expect(new Set(slugs).size).toBe(slugs.length)
-  })
-
-  it('slugs are URL-safe', () => {
-    collections.forEach(c => {
-      expect(c.slug).toMatch(/^[a-z0-9-]+$/)
-    })
-  })
-})
+// Collections moved to lib/collections.ts — see __tests__/collections.test.ts

@@ -1,48 +1,26 @@
-'use client'
+import { getCategoriesWithProducts, getProducts } from '@/lib/products'
+import { filtersFromRecord } from '@/lib/product-filters'
+import type { InitialProducts } from '@/lib/use-products'
+import { ShopByNeedClient } from './ShopByNeedClient'
 
-import { useState } from 'react'
-import { ProductGrid } from '@/components/ProductGrid'
-import { useLocale } from '@/lib/i18n'
-import { useProducts } from '@/lib/use-products'
-import { Gamepad2, Bed, Utensils, Gem } from 'lucide-react'
+// Rendered per request so the first HTML already lists products.
+export const dynamic = 'force-dynamic'
 
-const categories = [
-  { slug: 'toys', labelKey: 'toys', icon: Gamepad2 },
-  { slug: 'accessories', labelKey: 'accessories', icon: Gem },
-  { slug: 'beds', labelKey: 'beds', icon: Bed },
-  { slug: 'bowls', labelKey: 'bowls', icon: Utensils },
-]
+// Must equal what ShopByNeedClient asks for before a category is picked.
+const INITIAL_PARAMS: Record<string, string> = { limit: '20' }
 
-export default function ShopByNeed() {
-  const { t } = useLocale()
-  const [selected, setSelected] = useState<string | null>(null)
-  const { products, loading } = useProducts(selected ? { category: selected, limit: '20' } : { limit: '20' })
-
-  return (
-    <main className="container page-stack">
-      <h1 className="page-title">{t('pages', 'shopByNeed')}</h1>
-      <p className="page-subtitle">{t('pages', 'shopByNeedDesc')}</p>
-
-      <div className="filter-cards filter-cards--wrap">
-        {categories.map(({ slug, labelKey, icon: Icon }) => (
-          <button
-            key={slug}
-            className={`filter-card filter-card--sm ${selected === slug ? 'filter-card--active' : ''}`}
-            onClick={() => setSelected(selected === slug ? null : slug)}
-          >
-            <Icon size={24} />
-            <span>{t('nav', labelKey as 'toys')}</span>
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <p className="page-loading">{t('account', 'loading')}</p>
-      ) : products.length > 0 ? (
-        <ProductGrid items={products} />
-      ) : (
-        <p className="page-empty">{t('pages', 'noProductsFound')}</p>
-      )}
-    </main>
-  )
+export default async function ShopByNeedPage() {
+  let initial: InitialProducts | undefined
+  let availableCategories: string[] | undefined
+  try {
+    const [{ products, total }, categories] = await Promise.all([
+      getProducts(filtersFromRecord(INITIAL_PARAMS)),
+      getCategoriesWithProducts(),
+    ])
+    initial = { params: INITIAL_PARAMS, products, total }
+    availableCategories = categories.map((c) => c.slug)
+  } catch (error) {
+    console.error('Shop-by-need initial data error:', error) // the client fetches instead
+  }
+  return <ShopByNeedClient initial={initial} availableCategories={availableCategories} />
 }

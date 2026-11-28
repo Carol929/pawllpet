@@ -1,13 +1,18 @@
-'use client'
-import { ProductGrid } from '@/components/ProductGrid'
-import { useProducts } from '@/lib/use-products'
+import { ListingPage } from '@/components/ListingPage'
+import { getProducts } from '@/lib/products'
 
-export default function Page() {
-  const { products, loading } = useProducts({ isDrop: 'true' })
+// Live stock and prices on every request (Prisma reads are invisible to Next's cache).
+export const dynamic = 'force-dynamic'
+
+export default async function LimitedDropsPage() {
+  const { products } = await getProducts({ isDrop: true })
+
   return (
-    <main className="container page-stack">
-      <h1>Limited drops</h1>
-      {loading ? <p>Loading...</p> : <ProductGrid items={products} />}
-    </main>
+    <ListingPage
+      title="Limited Drops"
+      intro="Limited-run releases, available while supplies last."
+      products={products}
+      emptyText="No limited drops right now — check back soon."
+    />
   )
 }
