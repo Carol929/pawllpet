@@ -82,7 +82,7 @@ describe('getShippingOptions — legacy mode', () => {
     expect(standard?.amount).toBe(9.99)
   })
 
-  it('applies free standard shipping above the $80 threshold', async () => {
+  it('applies free standard shipping above the order threshold', async () => {
     const result = await getShippingOptions({
       to: baseAddress,
       items: [{ productId: 'p1', quantity: 1, weight: 2 }],
@@ -106,12 +106,12 @@ describe('getShippingOptions — legacy mode', () => {
     const result = await getShippingOptions({
       to: baseAddress,
       items: [{ productId: 'bed', quantity: 1, weight: 1.8, freeShipping: true }],
-      subtotal: 29.99, // well under the $80 threshold
+      subtotal: 29.99, // under the free-shipping threshold
     })
     const standard = result.options.find((o) => o.service === 'Standard')
     expect(standard?.amount).toBe(0)
     expect(standard?.displayName).toMatch(/free/i)
-    // Express is NOT free — the promo only covers standard, like the $80 perk
+    // Express is NOT free — the promo only covers standard, like the order-threshold perk
     const express = result.options.find((o) => o.service === 'Express')
     expect(express?.amount).toBeGreaterThan(0)
   })
@@ -123,7 +123,7 @@ describe('getShippingOptions — legacy mode', () => {
         { productId: 'bed', quantity: 1, weight: 1.8, freeShipping: true },
         { productId: 'toy', quantity: 1, weight: 0.5 }, // alone: 1lb tier = $7.99
       ],
-      subtotal: 43.98,
+      subtotal: 31.98, // under the free-shipping threshold, so the toy is still charged
     })
     const standard = result.options.find((o) => o.service === 'Standard')
     // 2.3 lbs total would be $9.99 — billing only the 0.5 lb toy gives $7.99
@@ -187,14 +187,14 @@ describe('getShippingOptions — shippo mode', () => {
         { productId: 'bed', quantity: 1, weight: 1.8, freeShipping: true },
         { productId: 'toy', quantity: 2, weight: 0.5 },
       ],
-      subtotal: 43.98,
+      subtotal: 31.98,
     })
     expect(mockGetShippoRates).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ weightLb: 1 }), // 2 × 0.5 lb — bed not counted
     )
 
-    // All-promo cart: cheapest option becomes free even under the $80 threshold
+    // All-promo cart: cheapest option becomes free even under the order threshold
     const allFree = await getShippingOptions({
       to: baseAddress,
       items: [{ productId: 'bed', quantity: 1, weight: 1.8, freeShipping: true }],
@@ -365,7 +365,7 @@ describe('getShippingOptions — free shipping under Shippo', () => {
     process.env.SHIPPO_API_KEY = 'shippo_test_key'
   })
 
-  it('zeroes the cheapest option at/above the $80 threshold', async () => {
+  it('zeroes the cheapest option at/above the order threshold', async () => {
     mockGetShippoRates.mockResolvedValue([
       { id: 'r_usps', provider: 'shippo', carrier: 'usps', service: 'Priority', displayName: 'USPS Priority', amount: 7.25, currency: 'USD' },
       { id: 'r_ups', provider: 'shippo', carrier: 'ups', service: 'Ground', displayName: 'UPS Ground', amount: 12.5, currency: 'USD' },
@@ -391,7 +391,7 @@ describe('getShippingOptions — free shipping under Shippo', () => {
     const result = await getShippingOptions({
       to: baseAddress,
       items: [{ productId: 'p1', quantity: 1, weight: 1 }],
-      subtotal: 50,
+      subtotal: 20,
     })
     expect(result.options[0].amount).toBe(7.25)
   })

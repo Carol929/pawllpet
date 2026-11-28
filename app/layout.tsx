@@ -21,7 +21,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
 
 export const metadata: Metadata = {
   title: { default: 'PawLL Pet | Premium Pet Supplies', template: '%s | PawLL Pet' },
-  description: 'PawLL (pawllpet.com) is a US pet supply shop for dogs and cats: toys, collars, leashes, beds, and walk essentials. Ships from Arlington, VA — free over $80.',
+  description: 'PawLL (pawllpet.com) is a US pet supply shop for dogs and cats: toys, collars, leashes, beds, and walk essentials. Ships from Arlington, VA — free over $35.',
   keywords: ['PawLL', 'pawll', 'pawllpet', 'PawLL Pet', 'pet supplies', 'dog toys', 'cat toys', 'dog collars', 'dog leashes', 'pet beds', 'dog walking accessories'],
   applicationName: 'PawLL',
   authors: [{ name: 'PawLL Pet' }],
@@ -38,13 +38,13 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: 'PawLL Pet',
     title: 'PawLL Pet | Premium Pet Supplies',
-    description: 'Dog and cat toys, collars, leashes, and beds from PawLL. Ships from Arlington, VA — free standard shipping over $80.',
+    description: 'Dog and cat toys, collars, leashes, and beds from PawLL. Ships from Arlington, VA — free standard shipping over $35.',
     // og:image comes from app/opengraph-image.tsx (file convention overrides config)
   },
   twitter: {
     card: 'summary_large_image',
     title: 'PawLL Pet | Premium Pet Supplies',
-    description: 'Dog and cat toys, collars, leashes, and beds from PawLL. Ships from Arlington, VA — free standard shipping over $80.',
+    description: 'Dog and cat toys, collars, leashes, and beds from PawLL. Ships from Arlington, VA — free standard shipping over $35.',
   },
   robots: { index: true, follow: true },
 }

@@ -24,7 +24,7 @@ const faqData: FaqSection[] = [
     items: [
       { q: { en: 'How long does shipping take?', zh: '配送需要多长时间？' }, a: { en: 'Orders usually leave our Arlington, VA warehouse within 1-2 business days. At checkout you pick from live carrier options (for example USPS or UPS), each shown with its own delivery estimate — typically 2-7 business days depending on the service and your address.', zh: '订单通常在 1-2 个工作日内从弗吉尼亚州阿灵顿的仓库发出。结算时可在实时承运商选项（如 USPS、UPS）中选择，每个选项都会显示预计送达时间——视服务和地址而定，通常为 2-7 个工作日。' } },
       { q: { en: 'Do you ship internationally?', zh: '支持国际配送吗？' }, a: { en: 'Not yet. We currently ship within the contiguous United States only, and we can’t deliver to Alaska, Hawaii, PO Boxes, or APO/FPO addresses.', zh: '暂不支持。目前仅配送美国本土 48 州，无法配送至阿拉斯加、夏威夷、邮政信箱（PO Box）或 APO/FPO 地址。' } },
-      { q: { en: 'Is there free shipping?', zh: '有免运费吗？' }, a: { en: 'Yes. Standard shipping is free on orders of $80 or more, and our pet beds and caves always ship free on standard. For everything else, shipping is calculated at checkout from your address and the weight of your order.', zh: '有。订单满 $80 免标准运费；宠物床和宠物窝不限金额均免标准运费。其他情况下，运费会在结算时根据收货地址和订单重量计算。' } },
+      { q: { en: 'Is there free shipping?', zh: '有免运费吗？' }, a: { en: 'Yes. Standard shipping is free on orders of $35 or more, and our pet beds and caves always ship free on standard. For everything else, shipping is calculated at checkout from your address and the weight of your order.', zh: '有。订单满 $35 免标准运费；宠物床和宠物窝不限金额均免标准运费。其他情况下，运费会在结算时根据收货地址和订单重量计算。' } },
     ],
   },
   {

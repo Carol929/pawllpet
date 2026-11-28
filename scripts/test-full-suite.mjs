@@ -434,13 +434,15 @@ async function run() {
         assert(expOrder.shipping > 0, `express shipping > 0 (got $${expOrder.shipping})`)
       }
 
-      // Test: free shipping at >= $80 subtotal (standard only)
-      const qty80 = Math.ceil(80 / mediumProduct.price)
-      if (mediumProduct.stock >= qty80) {
+      // Test: free shipping at/above the order threshold (standard only).
+      // Keep FREE_AT in step with FREE_STANDARD_THRESHOLD in lib/shipping-rates.ts.
+      const FREE_AT = 35
+      const qtyFree = Math.ceil(FREE_AT / mediumProduct.price)
+      if (mediumProduct.stock >= qtyFree) {
         const r3 = await api('/api/checkout', {
           method: 'POST',
           body: JSON.stringify({
-            items: [{ productId: mediumProduct.id, quantity: qty80 }],
+            items: [{ productId: mediumProduct.id, quantity: qtyFree }],
             shippingAddress: { fullName: 'Test', phone: '', street: '1 Main', street2: '', city: 'Arlington', state: 'VA', zip: '22202', country: 'US' },
             shippingMethod: 'standard',
           }),
@@ -449,15 +451,15 @@ async function run() {
           where: { userId: testUser.id },
           orderBy: { createdAt: 'desc' },
         })
-        if (freeOrder && freeOrder.subtotal >= 80) {
+        if (freeOrder && freeOrder.subtotal >= FREE_AT) {
           assert(freeOrder.shipping === 0, `free standard shipping at $${freeOrder.subtotal} (got $${freeOrder.shipping})`)
         }
 
-        // Express at $80+ should still charge (free shipping is standard only)
+        // Express above the threshold should still charge (free shipping is standard only)
         const r4 = await api('/api/checkout', {
           method: 'POST',
           body: JSON.stringify({
-            items: [{ productId: mediumProduct.id, quantity: qty80 }],
+            items: [{ productId: mediumProduct.id, quantity: qtyFree }],
             shippingAddress: { fullName: 'Test', phone: '', street: '1 Main', street2: '', city: 'Arlington', state: 'VA', zip: '22202', country: 'US' },
             shippingMethod: 'express',
           }),
@@ -466,8 +468,8 @@ async function run() {
           where: { userId: testUser.id },
           orderBy: { createdAt: 'desc' },
         })
-        if (paidExpress && paidExpress.subtotal >= 80) {
-          assert(paidExpress.shipping > 0, `express still charged at $80+ subtotal (got $${paidExpress.shipping})`)
+        if (paidExpress && paidExpress.subtotal >= FREE_AT) {
+          assert(paidExpress.shipping > 0, `express still charged above the free-shipping threshold (got $${paidExpress.shipping})`)
         }
       }
     }

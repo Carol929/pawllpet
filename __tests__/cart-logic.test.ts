@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { FREE_STANDARD_THRESHOLD, calculateShipping } from '@/lib/shipping-rates'
 
 // Test cart logic in isolation (without React context)
 // We extract and test the pure logic functions
@@ -287,33 +288,23 @@ describe('Cart subtotal calculation', () => {
 })
 
 // ═══════════════════════════════════════════════════════════
-// Free shipping threshold logic (from cart page)
+// Free shipping threshold logic (cart page + legacy rate table)
 // ═══════════════════════════════════════════════════════════
 describe('Free shipping logic', () => {
-  const THRESHOLD = 80
-
-  it('free shipping at exactly $80', () => {
-    expect(80 >= THRESHOLD).toBe(true)
+  it('standard shipping is free at exactly the threshold', () => {
+    expect(calculateShipping(1, 'standard', FREE_STANDARD_THRESHOLD).cost).toBe(0)
   })
 
-  it('free shipping above $80', () => {
-    expect(100 >= THRESHOLD).toBe(true)
+  it('standard shipping is free above the threshold', () => {
+    expect(calculateShipping(1, 'standard', FREE_STANDARD_THRESHOLD + 20).cost).toBe(0)
   })
 
-  it('no free shipping below $80', () => {
-    expect(79.99 >= THRESHOLD).toBe(false)
+  it('standard shipping is charged one cent below the threshold', () => {
+    expect(calculateShipping(1, 'standard', FREE_STANDARD_THRESHOLD - 0.01).cost).toBeGreaterThan(0)
   })
 
-  it('shipping cost is $5.99 when not free', () => {
-    const subtotal = 50
-    const shipping = subtotal >= THRESHOLD ? 0 : 5.99
-    expect(shipping).toBe(5.99)
-  })
-
-  it('shipping cost is $0 when free', () => {
-    const subtotal = 80
-    const shipping = subtotal >= THRESHOLD ? 0 : 5.99
-    expect(shipping).toBe(0)
+  it('express is charged even above the threshold', () => {
+    expect(calculateShipping(1, 'express', FREE_STANDARD_THRESHOLD + 20).cost).toBeGreaterThan(0)
   })
 })
 

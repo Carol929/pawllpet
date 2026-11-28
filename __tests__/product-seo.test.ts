@@ -8,6 +8,7 @@ import {
   plainDescription,
   truncateAtWord,
 } from '@/lib/product-seo'
+import { FREE_STANDARD_THRESHOLD } from '@/lib/shipping-rates'
 
 const SITE = 'https://pawllpet.com'
 
@@ -242,18 +243,18 @@ describe('buildProductJsonLd()', () => {
       })
     })
 
-    it('states free shipping when one unit already reaches the $80 threshold', () => {
-      expect(offersOf(buildProductJsonLd(product({ price: 80 }), SITE)).shippingDetails).toBeDefined()
-      expect(offersOf(buildProductJsonLd(product({ price: 79.99 }), SITE)).shippingDetails).toBeUndefined()
+    it('states free shipping when one unit already reaches the order threshold', () => {
+      expect(offersOf(buildProductJsonLd(product({ price: FREE_STANDARD_THRESHOLD }), SITE)).shippingDetails).toBeDefined()
+      expect(offersOf(buildProductJsonLd(product({ price: FREE_STANDARD_THRESHOLD - 0.01 }), SITE)).shippingDetails).toBeUndefined()
     })
 
     it('decides per variant inside an AggregateOffer', () => {
       const ld = buildProductJsonLd(
         product({
-          price: 54.99,
+          price: 24.99,
           variants: [
-            { id: 'v1', name: 'Set M', price: 54.99, stock: 2 },
-            { id: 'v2', name: 'Set XL', price: 84.99, stock: 2 },
+            { id: 'v1', name: 'Set M', price: 24.99, stock: 2 },
+            { id: 'v2', name: 'Set XL', price: 44.99, stock: 2 },
           ],
         }),
         SITE,

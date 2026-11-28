@@ -1,13 +1,14 @@
 'use client'
 
 import { Truck, Check } from 'lucide-react'
+import { FREE_STANDARD_THRESHOLD } from '@/lib/shipping-rates'
 
 /**
  * Goal-gradient free-shipping progress bar. Pure display — reads the cart
- * subtotal it's handed and never touches checkout/payment logic. Threshold
- * matches the real FREE_STANDARD_THRESHOLD ($80).
+ * subtotal it's handed and never touches checkout/payment logic. The threshold
+ * defaults to the FREE_STANDARD_THRESHOLD the checkout enforces.
  */
-export function FreeShipBar({ subtotal, threshold = 80 }: { subtotal: number; threshold?: number }) {
+export function FreeShipBar({ subtotal, threshold = FREE_STANDARD_THRESHOLD }: { subtotal: number; threshold?: number }) {
   const remaining = Math.max(0, threshold - subtotal)
   const pct = Math.min(100, threshold > 0 ? (subtotal / threshold) * 100 : 100)
   const unlocked = remaining <= 0

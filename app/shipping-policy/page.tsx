@@ -4,7 +4,7 @@ import { useLocale } from '@/lib/i18n'
 import SupportLink from '@/components/SupportLink'
 
 // Keep this page in step with the code that decides shipping:
-//   lib/shipping-rates.ts        — $80 free-standard threshold, free-shipping
+//   lib/shipping-rates.ts        — free-standard order threshold, free-shipping
 //                                  products (beds + caves), AK/HI and PO Box rules
 //   lib/shipping/provider.ts     — live carrier rates at checkout (Shippo)
 // Do not quote fixed prices here: rates are live and vary by address and weight.
@@ -19,7 +19,7 @@ export default function ShippingPolicyPage() {
           <section><h2>配送方式</h2>
             <p>所有订单从弗吉尼亚州阿灵顿发出。结算时会根据收货地址和订单重量，实时显示承运商（如 USPS、UPS）的运费和预计送达时间。</p>
             <table className="policy-table"><thead><tr><th>方式</th><th>时效</th><th>费用</th></tr></thead><tbody>
-              <tr><td>标准配送（价格最低的承运商选项）</td><td>通常 2-7 个工作日，各选项的具体时效在结算时显示</td><td>结算时计算；订单满 $80 免运费</td></tr>
+              <tr><td>标准配送（价格最低的承运商选项）</td><td>通常 2-7 个工作日，各选项的具体时效在结算时显示</td><td>结算时计算；订单满 $35 免运费</td></tr>
               <tr><td>更快的选项（承运商提供时）</td><td>结算时显示</td><td>结算时计算</td></tr>
             </tbody></table>
             <p>宠物床和宠物窝不限订单金额，均免标准运费。与其他商品一起下单时，只需为其他商品支付运费。</p>
@@ -40,7 +40,7 @@ export default function ShippingPolicyPage() {
         <section><h2>Shipping Methods</h2>
           <p>All orders ship from Arlington, VA. At checkout you see live rates and delivery estimates from the carriers that serve your address (for example USPS and UPS), based on your address and the weight of your order.</p>
           <table className="policy-table"><thead><tr><th>Method</th><th>Delivery Time</th><th>Cost</th></tr></thead><tbody>
-            <tr><td>Standard (the lowest-priced carrier option)</td><td>Typically 2-7 business days; each option shows its own estimate at checkout</td><td>Calculated at checkout. Free on orders of $80 or more</td></tr>
+            <tr><td>Standard (the lowest-priced carrier option)</td><td>Typically 2-7 business days; each option shows its own estimate at checkout</td><td>Calculated at checkout. Free on orders of $35 or more</td></tr>
             <tr><td>Faster options (when a carrier offers them)</td><td>Shown at checkout</td><td>Calculated at checkout</td></tr>
           </tbody></table>
           <p>Pet beds and caves ship free on standard at any order size. If you order them together with other items, you only pay shipping for the other items.</p>

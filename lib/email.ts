@@ -129,7 +129,7 @@ export async function sendFirstOrderPerkEmail(
       </tr>
       <tr>
         <td style="padding:0 40px;font-family:Arial,Helvetica,sans-serif;">
-          <p style="margin:0;font-size:14px;line-height:1.7;color:#3c4453;"><strong style="color:#1c2333;">No code needed</strong> — the discount is applied automatically at checkout. It even stacks with promo codes, and orders over $80 ship free.</p>
+          <p style="margin:0;font-size:14px;line-height:1.7;color:#3c4453;"><strong style="color:#1c2333;">No code needed</strong> — the discount is applied automatically at checkout. It even stacks with promo codes, and orders over $35 ship free.</p>
         </td>
       </tr>
       <tr>
@@ -191,7 +191,7 @@ export async function sendNewsletterWelcomeEmail(email: string): Promise<void> {
           </div>
 
           <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
-            <strong style="color: #1f2e44;">No code needed.</strong> Create your free PawLL account and the discount is applied automatically at checkout on your first order. Orders of $80 or more ship free.
+            <strong style="color: #1f2e44;">No code needed.</strong> Create your free PawLL account and the discount is applied automatically at checkout on your first order. Orders of $35 or more ship free.
           </p>
 
           <!-- CTA Button -->

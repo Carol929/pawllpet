@@ -47,7 +47,7 @@ export const collections: Collection[] = [
     intro:
       'Fetch, tug, and chew toys for dogs: TPR flying discs, bones, and pull rings, a rope ball with a reflective nylon rope, lightweight foam balls, and natural wool balls. Mix a few shapes and textures to keep playtime interesting.',
     metaDescription:
-      'Shop PawLL dog toys: TPR flying discs, bones and pull rings, rope balls, foam balls, and wool balls. Ships from Arlington, VA — free standard shipping over $80.',
+      'Shop PawLL dog toys: TPR flying discs, bones and pull rings, rope balls, foam balls, and wool balls. Ships from Arlington, VA — free standard shipping over $35.',
     matches: (p) => isToy(p) && forDogs(p),
   },
   {
@@ -59,7 +59,7 @@ export const collections: Collection[] = [
     intro:
       'Toys that give indoor cats something to stalk, bat, and pounce on: catnip-filled plush fish with a built-in bell, a feather teaser wand with a silver vine stick, and natural wool balls.',
     metaDescription:
-      'Shop PawLL cat toys: catnip plush fish with a bell, a feather teaser wand with silver vine, and natural wool balls. Free standard shipping on orders over $80.',
+      'Shop PawLL cat toys: catnip plush fish with a bell, a feather teaser wand with silver vine, and natural wool balls. Free standard shipping on orders over $35.',
     matches: (p) => isToy(p) && forCats(p),
   },
   {
@@ -95,7 +95,7 @@ export const collections: Collection[] = [
     intro:
       'Everything that goes out the door with you: leashes, waste bags, and a waste bag holder that comes with two rolls of bags.',
     metaDescription:
-      'Dog walk essentials from PawLL: leashes, waste bags, and a bag holder that comes with two rolls. Free standard shipping on orders over $80.',
+      'Dog walk essentials from PawLL: leashes, waste bags, and a bag holder that comes with two rolls. Free standard shipping on orders over $35.',
     matches: (p) => isLeash(p) || isWasteBagGear(p),
   },
   {
@@ -105,7 +105,7 @@ export const collections: Collection[] = [
     title: 'Pet Gifts Under $15',
     h1: 'Pet Gifts Under $15',
     intro:
-      'Small treats for the dogs and cats on your list — toys and walk gear with options under $15. Add a few to one order to reach free standard shipping at $80.',
+      'Small treats for the dogs and cats on your list — toys and walk gear with options under $15. Add a few to one order to reach free standard shipping at $35.',
     metaDescription:
       'Pet gifts under $15 from PawLL: dog and cat toys, waste bags, and walk gear. Stocking stuffers that ship from Arlington, VA.',
     matches: (p) => p.price > 0 && p.price < 15,

@@ -24,7 +24,7 @@ const RATE_TABLE: ShippingRate[] = [
   { maxWeight: Infinity, standard: 27.99, express: 49.99 },
 ]
 
-const FREE_STANDARD_THRESHOLD = 80 // Free standard shipping at $80+
+const FREE_STANDARD_THRESHOLD = 35 // Free standard shipping at $35+
 const MAX_STANDARD_WEIGHT = 50     // lbs — orders above this need manual review
 
 // States that are NOT eligible for flat-rate shipping
@@ -32,7 +32,7 @@ const RESTRICTED_STATES = new Set(['AK', 'HI'])
 
 // Product slugs whose STANDARD shipping is free regardless of order subtotal.
 // Mirrors the TikTok-shop "cat beds ship free" promotion so both channels make
-// the same promise. Express is unaffected, same as the $80 threshold perk.
+// the same promise. Express is unaffected, same as the order-threshold perk.
 // In a mixed cart, shipping is charged only on the weight of the other items.
 const FREE_SHIPPING_SLUGS = new Set([
   'cat-dog-cave-bamboo-charcoal-shell',
@@ -95,7 +95,7 @@ export function calculateShipping(
     }
   }
 
-  // Free standard shipping for orders >= $80
+  // Free standard shipping at or above the order threshold
   if (method === 'standard' && subtotal >= FREE_STANDARD_THRESHOLD) {
     return { cost: 0, label: 'Standard Shipping (Free)', estimate: '5-7 business days', needsReview: false }
   }

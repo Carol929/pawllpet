@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // canonical at /shop; the indexable category pages are /collections/<slug>.
 export const metadata: Metadata = {
   title: 'Shop All Pet Supplies',
-  description: 'Browse the full PawLL catalog: dog and cat toys, collars, leashes, beds, and walk essentials. Ships from Arlington, VA — free standard shipping over $80.',
+  description: 'Browse the full PawLL catalog: dog and cat toys, collars, leashes, beds, and walk essentials. Ships from Arlington, VA — free standard shipping over $35.',
   alternates: { canonical: '/shop' },
 }
 
