@@ -1,13 +1,18 @@
-'use client'
-import { ProductGrid } from '@/components/ProductGrid'
-import { useProducts } from '@/lib/use-products'
+import { ListingPage } from '@/components/ListingPage'
+import { getProducts } from '@/lib/products'
 
-export default function Page() {
-  const { products, loading } = useProducts({ isBestSeller: 'true' })
+// Live stock and prices on every request (Prisma reads are invisible to Next's cache).
+export const dynamic = 'force-dynamic'
+
+export default async function BestSellersPage() {
+  const { products } = await getProducts({ isBestSeller: true })
+
   return (
-    <main className="container page-stack">
-      <h1>Best sellers</h1>
-      {loading ? <p>Loading...</p> : <ProductGrid items={products} />}
-    </main>
+    <ListingPage
+      title="Best Sellers"
+      intro="Our most popular picks for dogs and cats."
+      products={products}
+      emptyText="No best sellers to show right now."
+    />
   )
 }

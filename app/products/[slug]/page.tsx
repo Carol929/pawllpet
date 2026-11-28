@@ -2,6 +2,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug } from '@/lib/products'
+import { buildMetaDescription, buildProductJsonLd } from '@/lib/product-seo'
 import { ProductDetailClient } from './ProductDetailClient'
 
 // Prisma reads aren't fetch, so Next can't detect this route as dynamic and would
@@ -19,10 +20,9 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const params = await props.params
   const product = await getProduct(params.slug)
   if (!product) return { title: 'Product not found' }
-  const description = (product.subtitle || product.description || `Shop ${product.name} at PawLL.`)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 160)
+  // Lead sentence(s) of the description rather than a raw 160-character slice,
+  // which used to end mid-word and pull in "Safe Materials: • Pet-Saf…".
+  const description = buildMetaDescription(product)
   return {
     title: product.name,
     description,
@@ -43,28 +43,9 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
   const product = await getProduct(params.slug)
   if (!product) notFound()
 
-  const images = (product.images?.length ? product.images : [product.image]).filter(Boolean).map(absolute)
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: (product.subtitle || product.description || '').replace(/\s+/g, ' ').trim().slice(0, 500) || undefined,
-    image: images,
-    sku: product.id,
-    ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
-    ...(product.material ? { material: product.material } : {}),
-    ...(product.price > 0
-      ? {
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'USD',
-            price: product.price.toFixed(2),
-            availability: (product.stock ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            url: `${siteUrl}/products/${product.slug}`,
-          },
-        }
-      : {}),
-  }
+  // Brand fallback, price range for variants, free-shipping details where the
+  // rate is certain — see lib/product-seo.ts for what is deliberately left out.
+  const jsonLd = buildProductJsonLd(product, siteUrl)
 
   return (
     <>

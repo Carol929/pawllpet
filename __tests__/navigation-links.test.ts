@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
+import { collections } from '@/lib/collections'
 
 // ═══════════════════════════════════════════════════════════
 // Verify all internal links have corresponding page files
@@ -54,6 +55,10 @@ describe('Footer links all have pages', () => {
     '/best-sellers',
     '/pet-quiz',
     '/track-order',
+    '/shop',
+    '/blog',
+    '/collections',
+    ...collections.map(c => `/collections/${c.slug}`),
   ]
 
   footerLinks.forEach(link => {
@@ -110,6 +115,10 @@ describe('Dynamic routes have page files', () => {
 
   it('collection detail page exists', () => {
     expect(fs.existsSync(path.join(appDir, 'collections/[slug]/page.tsx'))).toBe(true)
+  })
+
+  it('collections index page exists', () => {
+    expect(fs.existsSync(path.join(appDir, 'collections/page.tsx'))).toBe(true)
   })
 })
 

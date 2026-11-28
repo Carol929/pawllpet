@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
+import { collections } from '@/lib/collections'
 import SupportLink from '@/components/SupportLink'
 
 function InstagramIcon() {
@@ -104,18 +105,23 @@ export default function Footer() {
           <h4>{en ? 'ABOUT US' : '关于我们'}</h4>
           <Link href="/about">{en ? 'About' : '关于'}</Link>
           <Link href="/giving">{en ? 'PawLL Gives Back' : '公益捐赠'}</Link>
+          <Link href="/blog">{en ? 'Journal' : '博客'}</Link>
           <Link href="/contact">{en ? 'Contact Us' : '联系我们'}</Link>
         </div>
 
         {/* Shop */}
         <div className="footer-col">
           <h4>SHOP</h4>
+          <Link href="/shop">{en ? 'Shop All' : '全部商品'}</Link>
           <Link href="/new-arrivals">{en ? 'New Arrivals' : '新品'}</Link>
+          <Link href="/best-sellers">{en ? 'Best Sellers' : '热销商品'}</Link>
+          {/* Category landing pages (lib/collections.ts) */}
+          {collections.map(c => (
+            <Link key={c.slug} href={`/collections/${c.slug}`}>{en ? c.navLabel : c.navLabelZh}</Link>
+          ))}
           <Link href="/shop-by-pet">{en ? 'Shop by Pet' : '按宠物购物'}</Link>
           <Link href="/shop-by-need">{en ? 'Shop by Need' : '按需求购物'}</Link>
-
-          <Link href="/best-sellers">{en ? 'Best Sellers' : '热销商品'}</Link>
-          <Link href="/pet-quiz">{en ? 'Pet Quiz 🎁' : '宠物问卷 🎁'}</Link>
+          <Link href="/pet-quiz">{en ? 'Pet Quiz' : '宠物问卷'}</Link>
         </div>
       </div>
 
