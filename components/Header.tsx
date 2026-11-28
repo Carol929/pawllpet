@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -9,6 +9,14 @@ import { useLocale } from '@/lib/i18n'
 import { useAuth } from '@/lib/auth-context'
 import { useCart } from '@/lib/cart-context'
 import { useWishlist } from '@/lib/wishlist-context'
+import { holidayShippingNotice } from '@/lib/holiday'
+
+// The holiday notice depends on today's date, so it is read on the client only
+// (server snapshot = none). That keeps the server HTML and the first client
+// render identical however the page was cached.
+const subscribeNever = () => () => {}
+const readHolidayNotice = () => holidayShippingNotice(new Date())
+const noHolidayNotice = () => null
 
 type SubItem = { labelKey: string; href: string; color: string; icon: string }
 type NavItem = { labelKey: string; href: string; icon: string; subs: SubItem[] }
@@ -46,6 +54,7 @@ export default function Header() {
   const { user, loading: authLoading, logout } = useAuth()
   const { totalItems, loaded: cartLoaded } = useCart()
   const { wishlistIds } = useWishlist()
+  const holidayNotice = useSyncExternalStore(subscribeNever, readHolidayNotice, noHolidayNotice)
   const [scrolled, setScrolled] = useState(false)
   const [cartBump, setCartBump] = useState(false)
   const prevTotal = useRef(totalItems)
@@ -162,6 +171,12 @@ export default function Header() {
                   className={rep ? 'top-banner-rep top-banner-rep--extra' : 'top-banner-rep'}
                   aria-hidden={(dup === 0 && rep > 0) || undefined}
                 >
+                  {holidayNotice && (
+                    <>
+                      <span className="top-banner-item">🎁 {holidayNotice}</span>
+                      <span className="top-banner-dot" aria-hidden="true">•</span>
+                    </>
+                  )}
                   <span className="top-banner-item">🐾 {t('header', 'promoFirstOrder')}</span>
                   <span className="top-banner-dot" aria-hidden="true">•</span>
                   <span className="top-banner-item">{t('header', 'topBanner')}</span>

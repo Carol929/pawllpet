@@ -63,6 +63,13 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
               ))}
             </ul>
           )}
+          {section.shop && (
+            <p className="blog-shop">
+              {section.shop.map(link => (
+                <Link key={link.href} href={link.href}>{link.label}</Link>
+              ))}
+            </p>
+          )}
         </section>
       ))}
       <p className="blog-cta">

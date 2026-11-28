@@ -6,6 +6,8 @@ export interface BlogSection {
   heading: string
   paragraphs: string[]
   list?: string[]
+  /** Internal links shown under the section (products, collections, other guides). */
+  shop?: { label: string; href: string }[]
 }
 
 export interface BlogArticle {
@@ -173,6 +175,306 @@ export const blogArticles: BlogArticle[] = [
       },
     ],
     cta: { text: 'Gear up the hunt — shop cat toys and perches', href: '/shop-by-pet' },
+  },
+  {
+    slug: 'holiday-gift-guide-for-dogs-and-cats',
+    date: '2026-11-28',
+    readMinutes: 5,
+    intro: [
+      'The best pet gifts are the ones that get used on an ordinary Tuesday in February. So this guide skips the costumes and novelty treats and sticks to things that earn a spot in the daily routine: a toy that survives more than one afternoon, a leash that makes walks easier, a bed that becomes "their" place.',
+      'Everything below ships from our small warehouse in Arlington, Virginia. For delivery before Christmas, the Postal Service recommends that Ground Advantage packages be mailed by December 17 — so please order by Monday, December 14 to leave us time to pack.',
+    ],
+    sections: [
+      {
+        heading: 'For the cat who hunts everything',
+        paragraphs: [
+          'Indoor cats need an outlet for the stalk-chase-pounce sequence, and the toys that work best are the ones that move like prey or smell interesting. A wand toy lets you drive the chase; a kicker toy gives them something to grab and bunny-kick when the "hunt" ends.',
+          'Small wool balls are the sleeper hit here: light enough to bat down a hallway, quiet on hard floors, and easy to hide in a stocking.',
+        ],
+        shop: [
+          { label: 'Natural Wood Cat Wand Toy', href: '/products/natural-wood-cat-wand-toy' },
+          { label: 'CatMint Splash Fish Toy', href: '/products/catmint-splash-fish-toy' },
+          { label: 'Wool Cat/Dog Balls', href: '/products/wool-cat-dog-balls' },
+        ],
+      },
+      {
+        heading: 'For the dog who lives for fetch',
+        paragraphs: [
+          'Fetch toys should be soft enough to be kind to teeth and big enough that they cannot be swallowed. Flexible flying discs and lightweight foam balls are easier on a dog’s mouth than hard plastic, and bright orange or blue is easier for dogs to track against grass.',
+          'If the dog on your list likes to tug as much as chase, a rope-and-ball toy does both jobs.',
+        ],
+        shop: [
+          { label: 'Dog Flying Disc', href: '/products/dog-fisbee' },
+          { label: 'Popcorn Foam Dog Balls', href: '/products/dog-balls-popcorn-foam' },
+          { label: 'Dog Rope Ball Toy', href: '/products/dog-rope-ball-toy' },
+        ],
+      },
+      {
+        heading: 'For the daily walker',
+        paragraphs: [
+          'A leash is a gift for the person as much as the dog. A shock-absorbing leash that can be worn at the waist or across the body frees up hands on long walks; a patterned collar and matching leash is the one "dress-up" gift that is also genuinely practical.',
+        ],
+        shop: [
+          { label: 'Adjustable Dog Leash with Shock Absorption', href: '/products/adjustable-dog-leash-with-shock-absorption' },
+          { label: 'Fashion Collar + Leash Set', href: '/products/fashion-collar-leash-set' },
+          { label: 'Luxury Velvet Dog Collar', href: '/products/luxury-velvet-dog-collar-gold-tone-metal-buckle-adjustable-neck-strap' },
+        ],
+      },
+      {
+        heading: 'For the pet who runs cold (or just loves a nap)',
+        paragraphs: [
+          'Winter is when a dedicated bed gets the most use. Cats and small dogs that like to burrow tend to prefer a semi-enclosed cave; pets that sprawl or like to keep an eye on the room usually choose an open round bed with a raised rim to lean on.',
+          'Both of our beds ship free with standard shipping.',
+        ],
+        shop: [
+          { label: 'Cat/Dog Cave', href: '/products/cat-dog-cave-bamboo-charcoal-shell' },
+          { label: 'Calming Cat & Dog Bed', href: '/products/calming-cat-dog-bed' },
+        ],
+      },
+      {
+        heading: 'Three rules for gifting to someone else’s pet',
+        paragraphs: [
+          'If you are shopping for a friend’s or relative’s animal, a little caution goes a long way.',
+        ],
+        list: [
+          'Size matters more than style. Ask for the dog’s weight or neck measurement before buying a collar, and choose toys too large to be swallowed.',
+          'Skip food and treats unless you know the pet’s diet — allergies and sensitive stomachs are common.',
+          'Supervised-play toys (wands, anything with string or feathers) are wonderful gifts, but mention that they should be put away between sessions.',
+        ],
+      },
+    ],
+    cta: { text: 'Browse the full shop →', href: '/shop' },
+  },
+  {
+    slug: 'how-to-choose-a-dog-leash',
+    date: '2026-11-27',
+    readMinutes: 6,
+    intro: [
+      'Walk into any pet aisle and the leash wall looks like forty versions of the same thing. It is really three tools — a standard clip leash, a slip lead, and a hands-free leash — and each one is built for a different kind of walk.',
+      'Here is what each style is good at, where it falls short, and how to choose without buying all three (although plenty of dog people end up owning two).',
+    ],
+    sections: [
+      {
+        heading: 'The standard clip leash: the everyday default',
+        paragraphs: [
+          'A fixed-length leash that clips to a collar or harness is the right choice for most dogs on most walks. Around four to six feet gives a dog room to sniff while keeping them close enough to manage at a curb or around other dogs.',
+          'Look at the hardware before the pattern. A swivel clip keeps the leash from twisting as the dog circles, and webbing that feels soft in the hand matters more than you would think by the second mile. Adjustable-length leashes add flexibility: shorter for busy sidewalks, longer for the park.',
+        ],
+        shop: [{ label: 'Fashion Dog Leash (adjustable 86–136 cm)', href: '/products/fashion-dog-leash' }],
+      },
+      {
+        heading: 'The slip lead: fast on, fast off',
+        paragraphs: [
+          'A slip lead is a leash and collar in one piece of rope: a loop slides over the dog’s head and tightens when there is tension. Vets, groomers, shelters, and trainers use them because they go on in two seconds and fit almost any dog.',
+          'That same design means a slip lead asks more of the handler. It should sit high on the neck, just behind the ears, and stay loose whenever the dog is walking nicely. It is a tool for supervised walks and quick transfers — not something to leave on an unattended dog, and never for tying a dog out.',
+        ],
+        list: [
+          'Good for: quick trips, car-to-door transfers, dogs who back out of collars, a spare lead in the car or by the door.',
+          'Think twice for: heavy pullers who have not had leash training, and flat-faced breeds or dogs with known breathing or neck problems — ask your vet, and consider a harness instead.',
+        ],
+        shop: [{ label: 'Slip Lead Dog Leash', href: '/products/slip-lead-dog-leash-p' }],
+      },
+      {
+        heading: 'The hands-free leash: for runners and long walks',
+        paragraphs: [
+          'A hands-free leash is worn around the waist or across the body, usually with a stretchy section that absorbs the jolt when a dog surges. It keeps your arms free for running form, a stroller, or a coffee, and spreads sudden pulls across your core instead of your wrist and shoulder.',
+          'Hands-free works best with a dog who already walks reasonably well. If your dog lunges hard at squirrels, practice in a quiet place first — being attached at the waist to a dog who bolts is not a pleasant surprise. A leash that converts between hand-held, waist, and cross-body lets you switch back when you need more control.',
+        ],
+        shop: [{ label: 'Adjustable Dog Leash with Shock Absorption', href: '/products/adjustable-dog-leash-with-shock-absorption' }],
+      },
+      {
+        heading: 'A quick way to decide',
+        paragraphs: [
+          'Match the leash to the walk you actually take most days.',
+        ],
+        list: [
+          'Neighborhood walks with stops to sniff → a standard or adjustable clip leash.',
+          'Jogging, hiking, or pushing a stroller → a hands-free leash with shock absorption.',
+          'In and out of the car, vet visits, a backup by the door → a slip lead.',
+          'A dog who pulls hard on anything → pair your leash with a well-fitted harness and a few weeks of loose-leash practice; no leash fixes pulling on its own.',
+        ],
+      },
+      {
+        heading: 'Fit and safety checks that apply to every leash',
+        paragraphs: [
+          'Whatever you choose, check the clip and stitching every few weeks, replace a leash that is fraying, and rinse off salt and sand after winter or beach walks. And make sure the collar it attaches to fits: you should be able to slide two fingers under it, and it should not slip over the dog’s ears.',
+        ],
+        shop: [{ label: 'How to measure your dog for a collar', href: '/blog/how-to-measure-a-dog-collar' }],
+      },
+    ],
+    cta: { text: 'Shop leashes and collars →', href: '/shop?category=accessories' },
+  },
+  {
+    slug: 'how-to-measure-a-dog-collar',
+    date: '2026-11-26',
+    readMinutes: 4,
+    intro: [
+      'A collar that is too loose slips off at the worst possible moment. One that is too tight rubs, mats the coat, and makes a dog miserable. Getting it right takes about a minute and a soft measuring tape.',
+    ],
+    sections: [
+      {
+        heading: 'Step 1: Measure the neck',
+        paragraphs: [
+          'Have your dog stand. Wrap a soft tape measure around the neck where a collar naturally sits — usually the lower part of the neck, just above the shoulders. Keep the tape snug against the coat without squeezing.',
+          'No soft tape? Use a piece of string or a phone charging cable, mark where it meets, and measure it against a ruler.',
+        ],
+      },
+      {
+        heading: 'Step 2: Add room with the two-finger rule',
+        paragraphs: [
+          'The standard check is simple: with the collar fastened, you should be able to slide two fingers flat between the collar and your dog’s neck. For very small dogs, one finger is enough; for giant breeds, allow a little more.',
+          'When you are choosing a size from a chart, look for a range where your dog’s neck measurement falls comfortably in the middle. That leaves holes or adjustment on both sides — room for a thicker winter coat, or a puppy who is still growing.',
+        ],
+      },
+      {
+        heading: 'Step 3: Pick the width for the dog',
+        paragraphs: [
+          'Width is about comfort and proportion. Narrow collars (around 1–1.5 cm) suit small dogs and puppies; a width around 2–2.5 cm is typical for medium and large dogs and spreads pressure more evenly if the dog pulls.',
+        ],
+        shop: [
+          { label: 'Luxury Velvet Dog Collar (M: 28–48 cm, L: 32–55 cm)', href: '/products/luxury-velvet-dog-collar-gold-tone-metal-buckle-adjustable-neck-strap' },
+          { label: 'Fashion Dog Collar', href: '/products/fashion-dog-collar' },
+        ],
+      },
+      {
+        heading: 'Between two sizes?',
+        paragraphs: [
+          'Choose the larger size and adjust it down, as long as the tightest setting is still snug enough that the collar cannot slide over your dog’s ears. Dogs with necks as wide as their heads — greyhounds, whippets, some bully breeds — are the exception: they can back out of an ordinary flat collar, so test carefully and consider a harness for walks.',
+        ],
+      },
+      {
+        heading: 'Re-check the fit regularly',
+        paragraphs: [
+          'A collar that fit in June may not fit in January. Check once a month, and weekly for puppies.',
+        ],
+        list: [
+          'Puppies can outgrow a setting in a couple of weeks.',
+          'Thick winter coats and fresh grooming both change the fit.',
+          'Weight gain or loss shows up at the neck too.',
+          'Look for rubbed fur or redness under the collar — a sign it is too tight or needs a rest.',
+        ],
+      },
+      {
+        heading: 'A few safety habits',
+        paragraphs: [
+          'Attach an ID tag even if your dog is microchipped — it is the fastest way home. Take collars off or use a breakaway style for unsupervised crate time and rough play with other dogs, where a collar can catch. And give the collar a wash now and then; a clean collar is kinder to the skin underneath.',
+        ],
+      },
+    ],
+    cta: { text: 'See our dog collars →', href: '/shop?category=accessories' },
+  },
+  {
+    slug: 'catnip-vs-silver-vine',
+    date: '2026-11-25',
+    readMinutes: 5,
+    intro: [
+      'You bring home a catnip toy, your cat sniffs it once, and walks away. It is not the toy — it is genetics. Sensitivity to catnip is inherited, and roughly one cat in three simply does not respond to it.',
+      'That is where silver vine comes in. It is a different plant with a different mix of active compounds, and many cats who shrug at catnip react strongly to it.',
+    ],
+    sections: [
+      {
+        heading: 'What catnip does',
+        paragraphs: [
+          'Catnip (Nepeta cataria) is a member of the mint family. The compound that matters is nepetalactone, which cats detect by smell. A responsive cat will sniff, rub, roll, drool a little, and often get a burst of playful energy.',
+          'The effect is short: typically five to fifteen minutes, followed by a period of an hour or so when the cat does not respond again. Kittens usually do not react until they are several months old.',
+        ],
+      },
+      {
+        heading: 'What silver vine does',
+        paragraphs: [
+          'Silver vine (Actinidia polygama) is a climbing plant from the mountains of East Asia, where it has been given to cats for centuries. It contains several attractant compounds rather than just one, which helps explain why it reaches more cats.',
+          'In a 2017 study published in BMC Veterinary Research, researchers offered four plants to 100 domestic cats. About two-thirds responded to catnip, while nearly 80 percent responded to silver vine — including most of the cats that had ignored catnip.',
+        ],
+      },
+      {
+        heading: 'Are they safe?',
+        paragraphs: [
+          'Both are widely considered safe and non-addictive for healthy cats. Cats tend to self-limit: they lose interest after a few minutes and walk away. A cat that eats a lot of dried plant material may get a mild upset stomach, so offer small amounts.',
+          'Two sensible precautions: some cats get overstimulated and play rough, so introduce a new toy when the house is calm, and in multi-cat homes give each cat their own toy with some space between them.',
+        ],
+      },
+      {
+        heading: 'How to keep the magic working',
+        paragraphs: [
+          'The most common mistake is leaving scented toys out all the time. Constant exposure dulls the response. Treat them as an event instead.',
+        ],
+        list: [
+          'Offer scented toys two or three times a week, then put them away in a sealed bag or jar.',
+          'Use them where you want your cat to play: next to a new scratching post, in a carrier you are trying to make less scary, or at the start of a wand-toy session.',
+          'If the scent fades, a pinch of fresh dried catnip rubbed on the toy will revive it.',
+          'Rotate between catnip and silver vine so neither becomes routine.',
+        ],
+      },
+      {
+        heading: 'Which should you try first?',
+        paragraphs: [
+          'If you do not know how your cat reacts, try both — the answer is individual. A plush kicker toy with a catnip core suits cats who like to grab and bunny-kick. A wand toy with a silver vine stick adds scent to the chase, and it is a good first test for a cat who has never cared about catnip.',
+        ],
+        shop: [
+          { label: 'CatMint Splash Fish Toy (natural catnip)', href: '/products/catmint-splash-fish-toy' },
+          { label: 'Natural Wood Cat Wand Toy (silver vine)', href: '/products/natural-wood-cat-wand-toy' },
+        ],
+      },
+    ],
+    cta: { text: 'More ideas in the Cat Enrichment Playbook →', href: '/blog/cat-enrichment-playbook' },
+  },
+  {
+    slug: 'cat-cave-or-open-bed',
+    date: '2026-11-24',
+    readMinutes: 5,
+    intro: [
+      'Buy a pet bed and there is a fair chance the box gets more use than the bed. That is not your pet being ungrateful — it is information. Animals choose resting spots for warmth, security, and a good view, and the bed that wins is the one that matches what they are looking for.',
+    ],
+    sections: [
+      {
+        heading: 'Why enclosed spaces feel safe',
+        paragraphs: [
+          'Cats are both predators and prey, and a spot with walls on three sides lets them rest without watching their back. Shelter research backs this up: in a well-known Dutch study, newly arrived shelter cats that were given a hiding box settled in faster and showed lower stress scores than cats without one.',
+          'Small dogs often feel the same pull. Terriers, dachshunds, and many toy breeds are natural burrowers and will tunnel under blankets if you let them.',
+        ],
+      },
+      {
+        heading: 'Signs your pet wants a cave',
+        paragraphs: [
+          'Look at where they already choose to sleep.',
+        ],
+        list: [
+          'They sleep in boxes, bags, closets, or under the bed.',
+          'They burrow under blankets or behind sofa cushions.',
+          'They are shy with visitors or startle at household noise.',
+          'They seek out warm spots — enclosed beds hold body heat well in winter.',
+        ],
+        shop: [{ label: 'Cat/Dog Cave (M up to about 13 lb, L up to about 22 lb)', href: '/products/cat-dog-cave-bamboo-charcoal-shell' }],
+      },
+      {
+        heading: 'Signs your pet wants an open bed',
+        paragraphs: [
+          'Other pets prefer to stretch out, or to rest somewhere they can keep an eye on the room.',
+        ],
+        list: [
+          'They sleep sprawled on their side or back.',
+          'They like to rest their chin on the arm of a sofa or the edge of a cushion — a raised rim gives them the same support.',
+          'They follow you from room to room and nap wherever you are.',
+          'They run warm, or the bed will sit near a heat source.',
+        ],
+        shop: [{ label: 'Calming Cat & Dog Bed (60 cm round)', href: '/products/calming-cat-dog-bed' }],
+      },
+      {
+        heading: 'Getting the size right',
+        paragraphs: [
+          'For a cave, your pet should be able to turn around and curl up inside with a little room to spare — snug is the point, so resist the urge to size up too far. For an open bed, measure your pet nose to base of tail while they are stretched out, and choose a bed at least that wide if they are a sprawler.',
+          'In multi-pet homes, plan on one bed per animal plus one. Shared beds are sweet when it happens, but nobody should have to compete for a place to rest.',
+        ],
+      },
+      {
+        heading: 'How to get them to use it',
+        paragraphs: [
+          'Placement does most of the work. Put the new bed where your pet already naps, not where it looks best. Add something that smells familiar — a worn T-shirt or their old blanket — and reward calm visits with a treat. Avoid picking them up and putting them in; let it be their discovery.',
+          'Give it two weeks before you decide it is a failure. Cats in particular like to watch a new object for a few days before committing to it.',
+        ],
+      },
+    ],
+    cta: { text: 'See our pet beds — both ship free →', href: '/shop?category=beds' },
   },
 ]
 
