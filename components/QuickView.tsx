@@ -115,7 +115,7 @@ export function QuickView({ product, onClose }: { product: Product; onClose: () 
             <div className="qv-thumbs">
               {images.map((img, i) => (
                 <button key={i} className={`qv-thumb ${imgIdx === i ? 'qv-thumb--active' : ''}`} onClick={() => setImgIdx(i)} aria-label={`Image ${i + 1}`}>
-                  <Image src={img} alt="" width={56} height={56} />
+                  <Image src={img} alt={`${product.name} — view ${i + 1}`} width={56} height={56} />
                 </button>
               ))}
             </div>

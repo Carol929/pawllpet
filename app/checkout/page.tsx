@@ -401,7 +401,7 @@ export default function CheckoutPage() {
                 ? `${selectedOption.estimatedDays.min}-${selectedOption.estimatedDays.max} business days`
                 : '5-7 business days'}
             </div>
-            <div className="checkout-trust-item"><RotateCcw size={16} /> 30-day returns</div>
+            <div className="checkout-trust-item"><RotateCcw size={16} /> 30-day exchanges</div>
           </div>
         </div>
 

@@ -49,7 +49,7 @@ export const blogArticles: BlogArticle[] = [
         heading: 'Rotate, don’t accumulate',
         paragraphs: [
           'Novelty is what makes a toy exciting — and novelty is renewable. Keep a third of the toy basket out at a time and rotate weekly. A ball that vanished for two weeks comes back as a brand-new ball, no purchase required.',
-          'This is also the honest case for surprise bundles: a mystery box lands a few genuinely new textures and shapes in the rotation without you having to guess at the pet store.',
+          'This is also the honest case for a small, varied collection over one big favorite: a few different textures and shapes in the rotation keep play interesting without filling the house.',
         ],
       },
       {
@@ -66,7 +66,7 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
     ],
-    cta: { text: 'Build your rotation — shop toys, beds, and puzzle feeders', href: '/shop' },
+    cta: { text: 'Build your rotation — shop toys and beds', href: '/shop' },
   },
   {
     slug: 'choosing-safe-materials',

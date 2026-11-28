@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale } from '@/lib/i18n'
-import { Heart, Shield, Leaf, Users, Home, HandHeart, Play } from 'lucide-react'
+import { Heart, Shield, Leaf, Users, Home, HandHeart } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import SupportLink from '@/components/SupportLink'
@@ -144,18 +144,14 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Video / Our Story — placeholder for future video content */}
+      {/* Our Story (a "video coming soon" placeholder box used to sit here) */}
       <section className="about-section about-video-section">
         <h2>{en ? 'Our Story' : '我们的故事'}</h2>
         <p>
           {en
-            ? 'From a small idea in Arlington to an eco-conscious pet brand, our journey has been driven by one belief: pets and the planet can thrive together. Stay tuned — we\'re working on something special to share our story with you.'
-            : '从阿灵顿的一个小小想法到一个环保宠物品牌，我们的旅程始终由一个信念驱动：宠物与地球可以共同繁荣。敬请期待 —— 我们正在准备一些特别的内容与你分享。'}
+            ? 'From a small idea in Arlington to an eco-conscious pet brand, our journey has been driven by one belief: pets and the planet can thrive together.'
+            : '从阿灵顿的一个小小想法到一个环保宠物品牌，我们的旅程始终由一个信念驱动：宠物与地球可以共同繁荣。'}
         </p>
-        <div className="about-video-placeholder">
-          <Play size={48} />
-          <span>{en ? 'Video coming soon' : '视频即将上线'}</span>
-        </div>
       </section>
 
       {/* CTA */}

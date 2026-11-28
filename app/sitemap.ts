@@ -14,12 +14,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const commercePages = [
     '/shop', '/new-arrivals', '/best-sellers', '/shop-by-pet', '/shop-by-need',
-    '/mystery-boxes', '/bundles', '/limited-drops',
+    '/bundles', '/limited-drops',
   ].map(p => entry(p, 0.8, 'weekly'))
 
   const contentPages = [
     '/about', '/giving', '/blog', '/faq', '/contact', '/help-center',
-    '/rewards', '/pet-quiz', '/store-locator', '/track-order',
+    '/pet-quiz', '/store-locator',
   ].map(p => entry(p, 0.6, 'weekly'))
 
   const blogPostPages = blogPosts.map(post => entry(`/blog/${post.slug}`, 0.6, 'monthly'))

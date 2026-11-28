@@ -17,7 +17,7 @@ export default function NotFound() {
     { href: '/shop', label: zh ? '全部商品' : 'Shop All' },
     { href: '/new-arrivals', label: zh ? '新品' : 'New Arrivals' },
     { href: '/best-sellers', label: zh ? '热销' : 'Best Sellers' },
-    { href: '/pet-quiz', label: zh ? '宠物问卷 🎁' : 'Pet Quiz 🎁' },
+    { href: '/pet-quiz', label: zh ? '宠物问卷' : 'Pet Quiz' },
   ]
 
   function onSubmit(e: React.FormEvent) {

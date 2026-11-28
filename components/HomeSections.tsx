@@ -15,7 +15,7 @@ export function TrustBar() {
   const zh = locale === 'zh'
   const items = [
     { icon: Truck, en: 'Free shipping over $80', zh: '满 $80 免运费' },
-    { icon: RotateCcw, en: '30-day easy returns', zh: '30 天轻松退货' },
+    { icon: RotateCcw, en: '30-day exchanges', zh: '30 天内可换货' },
     { icon: ShieldCheck, en: 'Secure checkout', zh: '安全结账' },
     { icon: MapPin, en: 'Ships from the USA', zh: '美国本土发货' },
   ]
@@ -37,8 +37,8 @@ export function ValueMarquee() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
   const phrases = zh
-    ? ['满 $80 免运费', '30 天轻松退货', '美国本土发货', '安全结账', '专为猫狗打造', '支持流浪动物']
-    : ['Free shipping over $80', '30-day easy returns', 'Ships from the USA', 'Secure checkout', 'Made for dogs & cats', 'Supporting shelter pets']
+    ? ['满 $80 免运费', '30 天内可换货', '美国本土发货', '安全结账', '专为猫狗打造', '支持流浪动物']
+    : ['Free shipping over $80', '30-day exchanges', 'Ships from the USA', 'Secure checkout', 'Made for dogs & cats', 'Supporting shelter pets']
   // Render twice for a seamless -50% loop.
   const loop = [...phrases, ...phrases]
   return (
@@ -83,9 +83,9 @@ export function WhyPawll() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
   const features = [
-    { icon: PawPrint, en: ['Curated for happy pets', 'Toys, apparel & leashes chosen for real pets — not shelves.'], zh: ['为快乐宠物精选', '玩具、服饰与牵引绳，为真实的宠物挑选。'] },
+    { icon: PawPrint, en: ['Curated for happy pets', 'Toys, collars & leashes chosen for real pets — not shelves.'], zh: ['为快乐宠物精选', '玩具、项圈与牵引绳，为真实的宠物挑选。'] },
     { icon: Truck, en: ['Fast US shipping', 'Ships quickly from our Virginia warehouse.'], zh: ['美国快速发货', '从弗吉尼亚仓库快速发出。'] },
-    { icon: RotateCcw, en: ['30-day happiness guarantee', 'Not the right fit? Send it back within 30 days.'], zh: ['30 天满意保证', '不合适？30 天内可退。'] },
+    { icon: RotateCcw, en: ['30-day exchange promise', 'Not the right fit? Exchange unused items within 30 days. Damaged or defective? We refund it.'], zh: ['30 天换货承诺', '不合适？未使用的商品 30 天内可换。到货损坏或有质量问题可退款。'] },
     { icon: Heart, en: ['We love shelter pets', 'We partner with local rescues to help pets find homes.'], zh: ['关爱流浪宠物', '我们与本地救助站合作，帮助宠物找到家。'] },
   ]
   return (

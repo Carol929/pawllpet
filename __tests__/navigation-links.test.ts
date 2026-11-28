@@ -86,11 +86,9 @@ describe('Shop category links resolve', () => {
     '/shop?pet=cat#toys',
     '/shop?pet=cat#accessories',
     '/shop?pet=cat#beds',
-    '/shop?pet=cat#bowls',
     '/shop?pet=dog#toys',
     '/shop?pet=dog#accessories',
     '/shop?pet=dog#beds',
-    '/shop?pet=dog#bowls',
   ]
 
   shopLinks.forEach(link => {

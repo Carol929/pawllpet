@@ -4,6 +4,14 @@ const nextConfig = {
   poweredByHeader: false,
   // HSTS is intentionally absent: Vercel already sends
   // Strict-Transport-Security for the production domain.
+  async redirects() {
+    return [
+      // We do not sell mystery boxes. The old page was marketing copy for a
+      // product that does not exist (and listed the collar + leash set under
+      // that heading), so send anyone with the URL to the real bundles page.
+      { source: '/mystery-boxes', destination: '/bundles', permanent: true },
+    ]
+  },
   async headers() {
     return [
       {
