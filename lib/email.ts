@@ -208,7 +208,7 @@ export async function sendNewsletterWelcomeEmail(email: string): Promise<void> {
               <li>Early access to new product drops</li>
               <li>Exclusive deals and promotions</li>
               <li>Pet care tips and tricks</li>
-              <li>First look at mystery boxes</li>
+              <li>First look at limited drops</li>
             </ul>
           </div>
 
@@ -753,10 +753,10 @@ export async function sendQuizGiftEmail(email: string, name: string, giftName: s
           <div style="border-top: 1px solid #ececec; padding-top: 20px; margin-bottom: 20px;">
             <h3 style="color: #1f2e44; font-size: 16px; margin: 0 0 8px;">Based on your quiz results, we recommend:</h3>
             <ul style="color: #555; font-size: 14px; line-height: 2; padding-left: 20px; margin: 0;">
-              <li>Cozy beds & blankets for rest time</li>
+              <li>Cozy beds & caves for rest time</li>
               <li>Fun toys to keep your pet active</li>
-              <li>Quality bowls & feeders for mealtime</li>
-              <li>Stylish leashes & harnesses for walks</li>
+              <li>Collars & leashes for stylish walks</li>
+              <li>Waste bags & holders for cleaner outings</li>
             </ul>
           </div>
 

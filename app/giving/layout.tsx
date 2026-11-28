@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'PawLL Gives Back — 1% for Shelter Pets',
   description:
     'PawLL pledges 1% of every order to animal shelters and rescues. Track our running pledge, see every donation we make, and meet the shelter pets you help.',
+  alternates: { canonical: '/giving' },
   openGraph: {
     title: 'PawLL Gives Back — 1% for Shelter Pets',
     description:

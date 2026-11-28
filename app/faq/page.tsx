@@ -7,36 +7,39 @@ import { ChevronDown } from 'lucide-react'
 interface FaqItem { q: { en: string; zh: string }; a: { en: string; zh: string } }
 interface FaqSection { title: { en: string; zh: string }; items: FaqItem[] }
 
+// Every answer here must match what the site actually does. Sources of truth:
+// shipping → lib/shipping-rates.ts + lib/shipping/provider.ts, cancellations →
+// app/api/orders/[id]/cancel/route.ts, returns/exchanges → the two policy pages.
 const faqData: FaqSection[] = [
   {
     title: { en: 'Ordering', zh: '订购' },
     items: [
-      { q: { en: 'How do I place an order?', zh: '如何下单？' }, a: { en: 'Browse our products, add items to your cart, and proceed to checkout. You can pay with credit card or other supported methods.', zh: '浏览商品，将商品加入购物车，然后结算。支持信用卡等多种付款方式。' } },
-      { q: { en: 'Can I modify or cancel my order?', zh: '可以修改或取消订单吗？' }, a: { en: 'You can modify or cancel your order within 1 hour of placing it. After that, please contact our support team.', zh: '下单后1小时内可以修改或取消订单。超过时间请联系客服。' } },
-      { q: { en: 'Do you offer gift wrapping?', zh: '提供礼品包装吗？' }, a: { en: 'Yes! Select the gift wrap option at checkout for a small additional fee.', zh: '是的！结算时选择礼品包装选项即可，需少量额外费用。' } },
+      { q: { en: 'How do I place an order?', zh: '如何下单？' }, a: { en: 'Create a free PawLL account (or log in), add items to your cart, and check out. Payment is processed securely by Stripe, and you can pay with a credit or debit card.', zh: '注册（或登录）PawLL 账户后，将商品加入购物车并结算。付款由 Stripe 安全处理，可使用信用卡或借记卡支付。' } },
+      { q: { en: 'Can I modify or cancel my order?', zh: '可以修改或取消订单吗？' }, a: { en: 'Orders can’t be edited after they are placed, so message us right away if something is wrong. To cancel, go to Account → Orders and choose “Request Cancellation”: an unpaid order is cancelled immediately, and for a paid order our team reviews the request and emails you the outcome. Approved refunds go back to your original payment method within 5-10 business days.', zh: '订单提交后无法修改，如有问题请立即联系我们。如需取消，请在「账户 → 订单」中点击「申请取消订单」：未付款的订单会立即取消；已付款的订单由我们的团队审核，并通过邮件通知结果。获批的退款将在 5-10 个工作日内原路退回。' } },
+      { q: { en: 'Do you offer gift wrapping?', zh: '提供礼品包装吗？' }, a: { en: 'Not at the moment. Orders ship in our regular packaging, and there is no gift-wrap or gift-note option at checkout yet.', zh: '暂时没有。订单使用常规包装发货，结算时暂不提供礼品包装或贺卡选项。' } },
     ],
   },
   {
     title: { en: 'Shipping', zh: '物流' },
     items: [
-      { q: { en: 'How long does shipping take?', zh: '配送需要多长时间？' }, a: { en: 'Standard shipping takes 5-7 business days. Express shipping is 2-3 business days.', zh: '标准配送需要5-7个工作日，快递配送需要2-3个工作日。' } },
-      { q: { en: 'Do you ship internationally?', zh: '支持国际配送吗？' }, a: { en: 'Yes, we ship to most countries. International shipping typically takes 10-15 business days.', zh: '是的，我们配送到大多数国家。国际配送通常需要10-15个工作日。' } },
-      { q: { en: 'Is there free shipping?', zh: '有免运费吗？' }, a: { en: 'Orders over $65 qualify for free standard shipping within the US.', zh: '美国境内满$65免标准运费。' } },
+      { q: { en: 'How long does shipping take?', zh: '配送需要多长时间？' }, a: { en: 'Orders usually leave our Arlington, VA warehouse within 1-2 business days. At checkout you pick from live carrier options (for example USPS or UPS), each shown with its own delivery estimate — typically 2-7 business days depending on the service and your address.', zh: '订单通常在 1-2 个工作日内从弗吉尼亚州阿灵顿的仓库发出。结算时可在实时承运商选项（如 USPS、UPS）中选择，每个选项都会显示预计送达时间——视服务和地址而定，通常为 2-7 个工作日。' } },
+      { q: { en: 'Do you ship internationally?', zh: '支持国际配送吗？' }, a: { en: 'Not yet. We currently ship within the contiguous United States only, and we can’t deliver to Alaska, Hawaii, PO Boxes, or APO/FPO addresses.', zh: '暂不支持。目前仅配送美国本土 48 州，无法配送至阿拉斯加、夏威夷、邮政信箱（PO Box）或 APO/FPO 地址。' } },
+      { q: { en: 'Is there free shipping?', zh: '有免运费吗？' }, a: { en: 'Yes. Standard shipping is free on orders of $80 or more, and our pet beds and caves always ship free on standard. For everything else, shipping is calculated at checkout from your address and the weight of your order.', zh: '有。订单满 $80 免标准运费；宠物床和宠物窝不限金额均免标准运费。其他情况下，运费会在结算时根据收货地址和订单重量计算。' } },
     ],
   },
   {
     title: { en: 'Returns & Refunds', zh: '退换货' },
     items: [
-      { q: { en: 'What is your return policy?', zh: '退货政策是什么？' }, a: { en: 'We accept returns within 30 days of delivery for unused items in original packaging. See our Returns Policy page for details.', zh: '我们接受收货后30天内未使用且原包装完好的商品退货。详情请查看退货政策页面。' } },
-      { q: { en: 'How do I initiate a return?', zh: '如何发起退货？' }, a: { en: 'Contact our support team with your order number and reason for return. We will provide a prepaid shipping label.', zh: '联系客服提供订单号和退货原因，我们将提供预付运费标签。' } },
-      { q: { en: 'When will I receive my refund?', zh: '多久能收到退款？' }, a: { en: 'Refunds are processed within 5-7 business days after we receive the returned item.', zh: '收到退货后5-7个工作日内处理退款。' } },
+      { q: { en: 'What is your return policy?', zh: '退货政策是什么？' }, a: { en: 'You can request a refund within 30 days of delivery if an item arrives damaged or defective, differs significantly from its description, or is not what you ordered. We don’t refund change-of-mind purchases, but unused items in their original packaging can be exchanged for another size or color within 30 days. See our Returns Policy and Exchange Policy pages for details.', zh: '如商品到货时损坏或存在质量缺陷、与描述严重不符或发错商品，可在收货后 30 天内申请退款。因个人原因不想要的商品不支持退款，但未使用且原包装完好的商品可在 30 天内换成其他尺码或颜色。详情请查看退货政策和换货政策页面。' } },
+      { q: { en: 'How do I initiate a return?', zh: '如何发起退货？' }, a: { en: 'Send us a message through our contact form with your order number and a description of the issue. We reply by email, where you can send photos or a short video of the problem. Requests are reviewed within 1-2 business days, and approved returns receive a prepaid return label by email.', zh: '通过联系表单告诉我们订单号和问题描述。我们会通过邮件回复，届时您可以发送问题的照片或短视频。申请会在 1-2 个工作日内审核，获批后我们会通过邮件发送预付运费的退货标签。' } },
+      { q: { en: 'When will I receive my refund?', zh: '多久能收到退款？' }, a: { en: 'Refunds are issued to your original payment method within 5-7 business days after we receive and inspect the returned item. Your bank or card issuer may need another 3-5 business days to post it.', zh: '我们收到并检查退货商品后，会在 5-7 个工作日内将退款原路退回。银行或发卡机构可能还需要 3-5 个工作日入账。' } },
     ],
   },
   {
     title: { en: 'Products', zh: '产品' },
     items: [
-      { q: { en: 'Are your products pet-safe?', zh: '产品对宠物安全吗？' }, a: { en: 'Absolutely. All our products are tested for safety and made with pet-safe, non-toxic materials.', zh: '当然！我们所有产品都经过安全测试，采用对宠物安全的无毒材料制成。' } },
-      { q: { en: 'What sizes are available?', zh: '有哪些尺码？' }, a: { en: 'Product sizes vary. Check each product page for specific size options and a size guide.', zh: '尺码因产品而异，请查看各产品页面的尺码选项和尺码指南。' } },
+      { q: { en: 'Are your products pet-safe?', zh: '产品对宠物安全吗？' }, a: { en: 'We choose materials with pet safety in mind and list what each product is made of on its page — our journal post “How We Vet Pet-Safe Materials” and the Product Safety page explain how. No toy is indestructible, so please supervise play and replace worn items.', zh: '我们在选材时把宠物安全放在首位，每个商品页面都会列出所用材质；博客文章《我们如何筛选宠物安全材料》和产品安全页面有详细说明。没有任何玩具是咬不坏的，请在看护下使用，并及时更换磨损的玩具。' } },
+      { q: { en: 'What sizes are available?', zh: '有哪些尺码？' }, a: { en: 'It depends on the product. Each product page lists the options you can choose (for example Medium or Large collars). If you are not sure which size fits your pet, message us through the contact form before ordering and we will help.', zh: '因商品而异。每个商品页面都会列出可选规格（例如项圈的 M 码或 L 码）。如果不确定哪个尺码适合您的宠物，请在下单前通过联系表单咨询，我们会帮您挑选。' } },
     ],
   },
   {

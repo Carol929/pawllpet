@@ -170,7 +170,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   className={`pdp-thumb ${selectedImage === i ? 'pdp-thumb--active' : ''}`}
                   onClick={() => setSelectedImage(i)}
                 >
-                  <Image src={img} alt="" width={64} height={64} sizes="64px" />
+                  <Image src={img} alt={`${item.name} — view ${i + 1}`} width={64} height={64} sizes="64px" />
                 </button>
               ))}
             </div>
@@ -347,14 +347,14 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 <Package size={20} />
                 <div>
                   <strong>{locale === 'zh' ? '预计送达' : 'Estimated Delivery'}</strong>
-                  <p>{locale === 'zh' ? '5-7 个工作日' : '5-7 business days'}</p>
+                  <p>{locale === 'zh' ? '通常 2-7 个工作日，结算时显示各承运商的具体时效' : 'Typically 2-7 business days — each carrier option shows its estimate at checkout'}</p>
                 </div>
               </div>
               <div className="pdp-shipping-item">
                 <RotateCcw size={20} />
                 <div>
                   <strong>{locale === 'zh' ? '退换政策' : 'Returns Policy'}</strong>
-                  <p>{locale === 'zh' ? '30 天无理由退换' : '30-day hassle-free returns'}</p>
+                  <p>{locale === 'zh' ? '30 天内可换货；损坏或有质量问题可退款' : '30-day exchanges, and refunds for damaged or defective items'}</p>
                 </div>
               </div>
               <div className="pdp-shipping-item">

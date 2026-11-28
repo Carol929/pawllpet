@@ -44,11 +44,11 @@ const steps = [
     en: 'What are you looking for?',
     zh: '你在找什么类型的产品？',
     options: [
+      // Values are category slugs passed to /api/products. Only list needs we
+      // actually stock: the old "leashes" and "bowls" options matched nothing.
       { value: 'toys', en: '🧸 Toys', zh: '🧸 玩具' },
-      { value: 'beds', en: '🛏️ Beds & Blankets', zh: '🛏️ 窝和毯子' },
-      { value: 'leashes', en: '🦮 Leashes & Harnesses', zh: '🦮 牵引绳和胸背带' },
-      { value: 'bowls', en: '🍽️ Bowls & Feeders', zh: '🍽️ 食盆和喂食器' },
-      { value: 'accessories', en: '🎀 Accessories', zh: '🎀 配饰' },
+      { value: 'beds', en: '🛏️ Beds & Caves', zh: '🛏️ 宠物床和宠物窝' },
+      { value: 'accessories', en: '🦮 Collars, Leashes & Walk Gear', zh: '🦮 项圈、牵引绳和外出用品' },
       { value: 'all', en: '✨ Show me everything!', zh: '✨ 展示所有！' },
     ],
   },

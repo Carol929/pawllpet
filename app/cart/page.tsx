@@ -104,8 +104,9 @@ export default function CartPage() {
   const subtotal = selectedProducts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0)
   const selectedCount = selectedProducts.reduce((sum, p) => sum + p.quantity, 0)
   const totalCount = cartProducts.reduce((sum, p) => sum + p.quantity, 0)
+  // Shipping is quoted live at checkout (carrier, address and weight), so the
+  // cart only states the one thing it knows for sure: standard is free at $80+.
   const freeShipping = subtotal >= 80
-  const shipping = selectedCount === 0 ? 0 : (freeShipping ? 0 : 5.99)
   const giftBlocked = hasGift && paidSubtotal < 10
 
   const hasOutOfStock = selectedProducts.some(p => p.outOfStock)
@@ -208,12 +209,12 @@ export default function CartPage() {
         <div className="cart-summary">
           <div className="cart-summary-title">Order Summary</div>
           <div className="cart-summary-row"><span>Subtotal ({selectedCount} items)</span><span>${subtotal.toFixed(2)} USD</span></div>
-          <div className="cart-summary-row"><span>Shipping</span><span>{selectedCount === 0 ? '—' : freeShipping ? 'FREE' : `$${shipping.toFixed(2)}`}</span></div>
+          <div className="cart-summary-row"><span>Shipping</span><span>{selectedCount === 0 ? '—' : freeShipping ? 'FREE' : 'Calculated at checkout'}</span></div>
           <div className="cart-summary-row"><span>Tax</span><span>Calculated at checkout</span></div>
           <hr className="cart-summary-divider" />
           <div className="cart-summary-total">
-            <span className="cart-summary-total-label">Total({selectedCount})</span>
-            <span><span className="cart-summary-total-price">${(subtotal + shipping).toFixed(2)}</span><span className="cart-summary-currency">USD</span></span>
+            <span className="cart-summary-total-label">Estimated total({selectedCount})</span>
+            <span><span className="cart-summary-total-price">${subtotal.toFixed(2)}</span><span className="cart-summary-currency">USD</span></span>
           </div>
           {giftBlocked && (
             <div className="cart-gift-warning">🎁 Spend ${(10 - paidSubtotal).toFixed(2)} more to redeem your free gift!</div>
