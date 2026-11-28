@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
     // a Stripe coupon, so the checkout promo-code box stays free for a promo
     // code on top (Stripe only ever accepts one code per session). Recorded on
     // the order as firstOrderDiscount, separate from code discounts. Free
-    // shipping ($80+) keys off the pre-discount subtotal.
+    // shipping (order threshold) keys off the pre-discount subtotal.
     const FIRST_ORDER_MIN_SUBTOTAL = 50
     const paidOrderCount = await prisma.order.count({
       where: {
@@ -251,7 +251,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Your order exceeds standard shipping limits. Please contact us at ${SUPPORT_LABEL} for a custom shipping quote.` }, { status: 400 })
       }
       // Free-shipping promo items (beds/caves) don't count toward the standard
-      // quote; express always prices the full parcel — same as the $80 perk.
+      // quote; express always prices the full parcel — same as the order-threshold perk.
       const allItemsFreeShipping = orderItems.length > 0 &&
         orderItems.every(i => isFreeShippingSlug(productMap.get(i.productId)?.slug))
       const billableWeight = calculateTotalWeight(orderItems.map(i => {

@@ -9,6 +9,7 @@ import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import { Product } from '@/lib/product-types'
 import { FreeShipBar } from '@/components/FreeShipBar'
+import { FREE_STANDARD_THRESHOLD } from '@/lib/shipping-rates'
 import './cart.css'
 
 function itemKey(productId: string, variantIndex?: number) {
@@ -105,8 +106,9 @@ export default function CartPage() {
   const selectedCount = selectedProducts.reduce((sum, p) => sum + p.quantity, 0)
   const totalCount = cartProducts.reduce((sum, p) => sum + p.quantity, 0)
   // Shipping is quoted live at checkout (carrier, address and weight), so the
-  // cart only states the one thing it knows for sure: standard is free at $80+.
-  const freeShipping = subtotal >= 80
+  // cart only states the one thing it knows for sure: standard is free at or
+  // above the order threshold.
+  const freeShipping = subtotal >= FREE_STANDARD_THRESHOLD
   const giftBlocked = hasGift && paidSubtotal < 10
 
   const hasOutOfStock = selectedProducts.some(p => p.outOfStock)

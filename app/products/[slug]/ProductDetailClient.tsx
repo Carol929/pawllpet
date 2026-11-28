@@ -14,7 +14,7 @@ import { ProductGrid } from '@/components/ProductGrid'
 import { RecentlyViewed } from '@/components/RecentlyViewed'
 import { useWishlist } from '@/lib/wishlist-context'
 import { recordView } from '@/lib/recently-viewed'
-import { isFreeShippingSlug } from '@/lib/shipping-rates'
+import { FREE_STANDARD_THRESHOLD, isFreeShippingSlug } from '@/lib/shipping-rates'
 
 function parseDescription(desc: string) {
   // Split by • bullet points and filter empty
@@ -85,9 +85,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
     ? item.variants[selectedVariant].price
     : item.price
   // Beds/caves ship free at any order value (matches the TikTok-shop promo);
-  // everything else earns free shipping at the $80 threshold.
+  // everything else earns free shipping at the order threshold.
   const alwaysFreeShipping = isFreeShippingSlug(item.slug)
-  const freeShipping = alwaysFreeShipping || displayPrice >= 80
+  const freeShipping = alwaysFreeShipping || displayPrice >= FREE_STANDARD_THRESHOLD
 
   // Compute effective stock based on variant selection
   const effectiveStock = (() => {
@@ -226,7 +226,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
           {freeShipping && (
             <div className="pdp-badge pdp-badge--shipping">
               <Truck size={14} />
-              <span>{alwaysFreeShipping ? 'Free standard shipping' : 'Free shipping over $80.00'}</span>
+              <span>{alwaysFreeShipping ? 'Free standard shipping' : `Free shipping over $${FREE_STANDARD_THRESHOLD}`}</span>
             </div>
           )}
 
@@ -340,7 +340,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 <Truck size={20} />
                 <div>
                   <strong>{locale === 'zh' ? '免费配送' : 'Free Shipping'}</strong>
-                  <p>{locale === 'zh' ? '订单满 $80 免费配送' : 'Free shipping on orders over $80'}</p>
+                  <p>{locale === 'zh' ? `订单满 $${FREE_STANDARD_THRESHOLD} 免费配送` : `Free shipping on orders over $${FREE_STANDARD_THRESHOLD}`}</p>
                 </div>
               </div>
               <div className="pdp-shipping-item">

@@ -28,8 +28,8 @@ export default function WhereToBuyPage() {
           <h3>pawllpet.com</h3>
           <p>
             {en
-              ? 'Our full range of dog and cat toys, collars, leashes, and beds. Free standard shipping on orders of $80 or more.'
-              : '全系列猫狗玩具、项圈、牵引绳和宠物窝。订单满 $80 免标准运费。'}
+              ? 'Our full range of dog and cat toys, collars, leashes, and beds. Free standard shipping on orders of $35 or more.'
+              : '全系列猫狗玩具、项圈、牵引绳和宠物窝。订单满 $35 免标准运费。'}
           </p>
           <p style={{ marginTop: '.75rem' }}>
             <Link href="/shop" className="btn-primary">{en ? 'Shop all products' : '浏览全部商品'} →</Link>

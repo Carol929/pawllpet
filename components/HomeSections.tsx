@@ -14,7 +14,7 @@ export function TrustBar() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
   const items = [
-    { icon: Truck, en: 'Free shipping over $80', zh: '满 $80 免运费' },
+    { icon: Truck, en: 'Free shipping over $35', zh: '满 $35 免运费' },
     { icon: RotateCcw, en: '30-day exchanges', zh: '30 天内可换货' },
     { icon: ShieldCheck, en: 'Secure checkout', zh: '安全结账' },
     { icon: MapPin, en: 'Ships from the USA', zh: '美国本土发货' },
@@ -37,8 +37,8 @@ export function ValueMarquee() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
   const phrases = zh
-    ? ['满 $80 免运费', '30 天内可换货', '美国本土发货', '安全结账', '专为猫狗打造', '支持流浪动物']
-    : ['Free shipping over $80', '30-day exchanges', 'Ships from the USA', 'Secure checkout', 'Made for dogs & cats', 'Supporting shelter pets']
+    ? ['满 $35 免运费', '30 天内可换货', '美国本土发货', '安全结账', '专为猫狗打造', '支持流浪动物']
+    : ['Free shipping over $35', '30-day exchanges', 'Ships from the USA', 'Secure checkout', 'Made for dogs & cats', 'Supporting shelter pets']
   // Render twice for a seamless -50% loop.
   const loop = [...phrases, ...phrases]
   return (

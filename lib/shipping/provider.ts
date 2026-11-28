@@ -70,7 +70,7 @@ export async function getShippingOptions(args: {
       // Items with the free-shipping promo (beds/caves) don't count toward the
       // customer's quote — in a mixed cart only the other items are priced.
       // The merchant still ships one real parcel; the difference is absorbed,
-      // exactly like the $80 threshold promo.
+      // exactly like the order-threshold promo.
       const billableItems = items.filter((i) => !i.freeShipping)
       const allItemsFree = items.length > 0 && billableItems.length === 0
       const parcel = buildParcel(allItemsFree ? items : billableItems)
@@ -224,7 +224,7 @@ function computeLegacyOptions(
     items.map((i) => ({ quantity: i.quantity, weight: i.weight ?? undefined })),
   )
   // Free-shipping promo items (beds/caves) are excluded from the standard
-  // quote; express always prices the full parcel, same as the $80 threshold.
+  // quote; express always prices the full parcel, same as the order threshold.
   const billableWeight = calculateTotalWeight(
     items.map((i) => ({ quantity: i.quantity, weight: i.freeShipping ? undefined : (i.weight ?? undefined) })),
   )
