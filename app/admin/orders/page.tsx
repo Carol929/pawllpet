@@ -330,6 +330,12 @@ export default function AdminOrders() {
                     />
                   </div>
 
+                  <p style={{ fontSize: '.75rem', color: '#666', margin: '0 0 .75rem' }}>
+                    Stock: the items go back in stock automatically only if the order was paid, has no shipping label or
+                    tracking number, and is not being part-refunded or replaced. Otherwise stock is left as it is, and the
+                    note on the cancelled order lists what to add back by hand.
+                  </p>
+
                   {cancelError && (
                     <p style={{ color: '#b91c1c', fontSize: '.85rem', margin: '0 0 .5rem' }}>{cancelError}</p>
                   )}

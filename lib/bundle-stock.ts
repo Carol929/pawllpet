@@ -1,6 +1,6 @@
 /**
  * Database side of lib/bundles.ts: reading the component rows a set draws on,
- * and taking a paid set off their stock.
+ * taking a paid set off their stock, and putting a cancelled one back.
  */
 
 import type { Prisma, PrismaClient } from '@prisma/client'
@@ -121,4 +121,31 @@ export async function destockComponents(
     if (err instanceof InsufficientComponentStock) return false
     throw err
   }
+}
+
+/**
+ * The other direction, for a cancelled order: put `quantity` back on every
+ * component row. Unlike taking a set off the shelf, this is not all or nothing —
+ * the collar goes back whether or not the leash row still exists — so a row that
+ * has disappeared is reported instead of stopping the rest.
+ *
+ * Runs on the caller's transaction client, so the increments commit or roll
+ * back together with the order's status change.
+ */
+export async function restockComponents(
+  components: ComponentRow[],
+  quantity: number,
+  db: Pick<Prisma.TransactionClient, 'productVariant'>,
+): Promise<{ restored: ComponentRow[]; missing: ComponentRow[] }> {
+  const restored: ComponentRow[] = []
+  const missing: ComponentRow[] = []
+  for (const component of components) {
+    const updated = await db.productVariant.updateMany({
+      where: { id: component.id },
+      data: { stock: { increment: quantity } },
+    })
+    if (updated.count === 0) missing.push(component)
+    else restored.push(component)
+  }
+  return { restored, missing }
 }
