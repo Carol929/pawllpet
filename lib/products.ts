@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db'
+import { withBundleStock } from '@/lib/bundle-stock'
 export type { Product } from '@/lib/product-types'
 import type { Product } from '@/lib/product-types'
 
@@ -161,13 +162,15 @@ export async function getProducts(filters?: {
     skip,
   })
 
+  // Sets assembled from other products (lib/bundles.ts) have no stock of their
+  // own; withBundleStock replaces theirs with what the components allow.
   if (needsCount) {
     const [products, total] = await Promise.all([findPromise, prisma.product.count({ where })])
-    return { products: products.map(toProductDTO), total }
+    return { products: await withBundleStock(products.map(toProductDTO)), total }
   }
 
   const products = await findPromise
-  return { products: products.map(toProductDTO), total: products.length }
+  return { products: await withBundleStock(products.map(toProductDTO)), total: products.length }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -176,7 +179,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? toProductDTO(product) : null
+  return product ? (await withBundleStock([toProductDTO(product)]))[0] : null
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
@@ -185,7 +188,7 @@ export async function getProductById(id: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? toProductDTO(product) : null
+  return product ? (await withBundleStock([toProductDTO(product)]))[0] : null
 }
 
 export async function getCategories() {
