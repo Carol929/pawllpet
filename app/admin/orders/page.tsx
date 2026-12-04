@@ -54,6 +54,8 @@ export default function AdminOrders() {
   const [refundAmountInput, setRefundAmountInput] = useState('')
   const [adminNoteInput, setAdminNoteInput] = useState('')
   const [adminReasonInput, setAdminReasonInput] = useState('')
+  // 'auto' lets the server decide whether the items go back in stock (lib/order-restock.ts)
+  const [restockChoice, setRestockChoice] = useState<'auto' | 'yes' | 'no'>('auto')
   const [cancelError, setCancelError] = useState<string | null>(null)
 
   function load() {
@@ -81,6 +83,7 @@ export default function AdminOrders() {
     setRefundAmountInput(o.refundAmount != null ? o.refundAmount.toFixed(2) : o.total.toFixed(2))
     setAdminNoteInput(o.adminNote || '')
     setAdminReasonInput('')
+    setRestockChoice('auto')
     setCancelError(null)
   }
 
@@ -127,6 +130,9 @@ export default function AdminOrders() {
     }
     if (adminReasonInput.trim()) {
       payload.cancellationReason = adminReasonInput.trim()
+    }
+    if (restockChoice !== 'auto') {
+      payload.restock = restockChoice === 'yes'
     }
     await updateOrder(selected.id, payload)
   }
@@ -330,11 +336,27 @@ export default function AdminOrders() {
                     />
                   </div>
 
-                  <p style={{ fontSize: '.75rem', color: '#666', margin: '0 0 .75rem' }}>
-                    Stock: the items go back in stock automatically only if the order was paid, has no shipping label or
-                    tracking number, and is not being part-refunded or replaced. Otherwise stock is left as it is, and the
-                    note on the cancelled order lists what to add back by hand.
-                  </p>
+                  {/* An unpaid order never came off the shelf, so there is nothing to choose. */}
+                  {selected.status !== 'pending' && (
+                    <div style={{ marginBottom: '.75rem' }}>
+                      <label style={{ display: 'block', fontSize: '.85rem', fontWeight: 600, marginBottom: '.3rem' }}>Stock</label>
+                      <select
+                        value={restockChoice}
+                        onChange={e => setRestockChoice(e.target.value as 'auto' | 'yes' | 'no')}
+                        disabled={updating}
+                        style={{ width: '100%' }}
+                      >
+                        <option value="auto">Decide automatically</option>
+                        <option value="yes">Put the items back in stock (they are still with me)</option>
+                        <option value="no">Leave stock as it is</option>
+                      </select>
+                      <p style={{ fontSize: '.75rem', color: '#666', margin: '.3rem 0 0' }}>
+                        Automatically, the items go back only if the order has no shipping label or tracking number and is
+                        not being part-refunded or replaced. Otherwise stock is left as it is. Either way, the note on the
+                        cancelled order says what happened and lists anything to add back by hand.
+                      </p>
+                    </div>
+                  )}
 
                   {cancelError && (
                     <p style={{ color: '#b91c1c', fontSize: '.85rem', margin: '0 0 .5rem' }}>{cancelError}</p>

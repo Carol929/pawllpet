@@ -12,6 +12,11 @@
  * and is not being part-refunded or replaced. In every other case stock is left
  * alone and the note lists the items, so a person adds them back once the goods
  * are in hand.
+ *
+ * The admin can overrule that guess in the cancellation form ("the items are
+ * still with me" / "leave stock as it is"), because only a person knows whether
+ * a parcel with a label has actually left. What the admin cannot do is put back
+ * stock that never came off or already went back.
  */
 
 import type { Prisma } from '@prisma/client'
@@ -62,14 +67,26 @@ export type OrderSnapshot = {
   adminNote: string | null
 }
 
-export type Cancellation = { resolution?: string; refundAmount?: number }
+export type Cancellation = {
+  resolution?: string
+  refundAmount?: number
+  /** The admin's own call in the cancellation form; undefined means "decide for me". */
+  restock?: boolean
+}
 
-export type KeepReason = 'cancelled_before' | 'payment_stock_issue' | 'shipped' | 'reship' | 'partial_refund' | 'lookup_failed'
+export type KeepReason =
+  | 'cancelled_before'
+  | 'payment_stock_issue'
+  | 'admin_choice'
+  | 'shipped'
+  | 'reship'
+  | 'partial_refund'
+  | 'lookup_failed'
 
 export type RestockVerdict =
   /** Nothing ever came off the shelf for this order: do nothing, say nothing. */
   | { action: 'none' }
-  | { action: 'restock' }
+  | { action: 'restock'; byChoice?: boolean }
   /** Leave stock as it is and tell the admin why. */
   | { action: 'keep'; reason: KeepReason }
 
@@ -103,6 +120,10 @@ export function decideRestock(order: OrderSnapshot, cancellation: Cancellation):
   // Cancelled once already and reopened since: whatever was due went back then.
   if (order.cancelledAt) return keep('cancelled_before')
   if (hadStockTroubleAtPayment(order.adminNote)) return keep('payment_stock_issue')
+  // From here on it is a question of where the goods are, and the admin's
+  // answer, when there is one, beats the guesses below.
+  if (cancellation.restock === false) return keep('admin_choice')
+  if (cancellation.restock === true) return { action: 'restock', byChoice: true }
   if (hasShipped(order)) return keep('shipped')
   // A replacement uses up the unit this order would have.
   if (cancellation.resolution === 'reship') return keep('reship')
@@ -191,6 +212,7 @@ const KEEP_NOTES: Record<KeepReason, (lines: string) => string> = {
   payment_stock_issue: (lines) =>
     `Stock NOT put back automatically: a stock problem was recorded when this order was paid, so some of it may never have come off. Check each item by hand: ${lines}.`,
   cancelled_before: (lines) => `Stock NOT put back: this order had already been cancelled once before (${lines}).`,
+  admin_choice: (lines) => `Stock left as it is, as chosen when cancelling (${lines}).`,
   lookup_failed: (lines) => `Stock NOT put back automatically: the items could not be looked up. Add them back by hand: ${lines}.`,
 }
 
@@ -205,7 +227,7 @@ export function restockNote(verdict: RestockVerdict, items: RestockItem[], outco
   const restored = outcome?.restored ?? []
   const skipped = outcome?.skipped ?? []
   const parts: string[] = []
-  if (restored.length > 0) parts.push(`Stock put back: ${restored.join('; ')}.`)
+  if (restored.length > 0) parts.push(`Stock put back${verdict.byChoice ? ' (chosen when cancelling)' : ''}: ${restored.join('; ')}.`)
   if (skipped.length > 0) parts.push(`Stock NOT put back, add it by hand: ${skipped.join('; ')}.`)
   return parts.length > 0 ? clip(parts.join(' ')) : null
 }

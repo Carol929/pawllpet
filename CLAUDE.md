@@ -75,7 +75,7 @@ prisma/
 - **`Product.weight`** is optional. Checkout flags any cart item missing weight via `hasUnweighedItems()` and refuses to proceed — see [lib/shipping-rates.ts](./lib/shipping-rates.ts).
 - **Product variants** are stored as JSON on Product, not as separate rows. The `variantIndex` in cart items is the position in that JSON array.
 - **Stripe webhook** at [app/api/webhook/stripe/route.ts](./app/api/webhook/stripe/route.ts) is the source of truth for "order paid" — the API route that creates the order only creates a `pending` record.
-- **Stock** comes off when an order is paid (the webhook) and goes back only when the admin cancels a paid order that shows no sign of having shipped — rules in [lib/order-restock.ts](./lib/order-restock.ts). With Shippo the label is bought at payment, which counts as shipped, so most cancellations leave stock alone and list the items in the order's admin note. Refunds made directly in the Stripe dashboard do not touch the order or its stock.
+- **Stock** comes off when an order is paid (the webhook) and goes back only when the admin cancels a paid order that shows no sign of having shipped — rules in [lib/order-restock.ts](./lib/order-restock.ts). With Shippo the label is bought at payment, which counts as shipped, so most cancellations leave stock alone and list the items in the order's admin note, unless the admin picks "Put the items back in stock" in the cancellation form. Refunds made directly in the Stripe dashboard do not touch the order or its stock.
 - **Cart state** is in localStorage via [lib/cart-context.tsx](./lib/cart-context.tsx). User accounts don't persist carts server-side (yet).
 
 ## Branching

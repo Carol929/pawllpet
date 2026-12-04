@@ -363,6 +363,63 @@ describe('cancelling an order whose stock must not come back by itself', () => {
   })
 })
 
+// ───────────────────────── the admin's own call ─────────────────────────
+
+describe('when the admin says where the goods are', () => {
+  it('puts the items back for an order that has a label but never left the desk', async () => {
+    store.order = paidOrder({ status: 'processing', shippedAt: new Date('2026-12-01T15:00:05Z'), trackingNumber: '9400 1000 0000' })
+    const res = await cancel({ restock: true })
+    expect(res.status).toBe(200)
+    expect(store.variants).toEqual(EVERYTHING_BACK)
+    expect(store.products).toEqual({ prod_bed: 10 })
+    expect(storedNote()).toContain('Stock put back (chosen when cancelling): 2 × Wool Cat/Dog Balls - Single Ball;')
+    expect(emailedNote()).toBe('Sorry about that!')
+  })
+
+  it('leaves stock alone for an unshipped order when told to', async () => {
+    const res = await cancel({ restock: false })
+    expect(res.status).toBe(200)
+    expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
+    expect(store.products).toEqual(BEDS_AFTER_PAYMENT)
+    expect(storedNote()).toContain('Stock left as it is, as chosen when cancelling')
+  })
+
+  it('still puts stock back exactly once', async () => {
+    store.order = paidOrder({ status: 'shipped' })
+    const beforeEither = structuredClone(store.order)
+    await cancel({ restock: true })
+    db.order.findUnique.mockResolvedValueOnce(beforeEither)
+    const second = await cancel({ restock: true })
+    expect(second.status).toBe(409)
+    expect(store.variants).toEqual(EVERYTHING_BACK)
+    expect(store.products).toEqual({ prod_bed: 10 })
+  })
+
+  it('cannot put back stock that never came off at payment', async () => {
+    store.order = paidOrder({ adminNote: paymentStockNote.oversold('Wool Cat/Dog Balls - Single Ball', 2) })
+    const res = await cancel({ restock: true })
+    expect(res.status).toBe(200)
+    expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
+    expect(storedNote()).toContain('a stock problem was recorded when this order was paid')
+  })
+
+  it('has nothing to put back for an order that was never paid', async () => {
+    store.order = paidOrder({ status: 'pending' })
+    const res = await cancel({ restock: true })
+    expect(res.status).toBe(200)
+    expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
+    expect(storedNote()).toBe('Sorry about that!')
+  })
+
+  it('rejects anything but true or false before doing anything', async () => {
+    const res = await cancel({ restock: 'yes' })
+    expect(res.status).toBe(400)
+    expect(store.order?.status).toBe('paid')
+    expect(stripe.refunds.create).not.toHaveBeenCalled()
+    expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
+  })
+})
+
 // ───────────────────────── lines that cannot go back ─────────────────────────
 
 describe('a line that cannot be matched to a stock row', () => {

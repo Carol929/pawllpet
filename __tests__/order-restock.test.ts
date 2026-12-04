@@ -117,6 +117,29 @@ describe('decideRestock', () => {
   })
 })
 
+describe('decideRestock when the admin says where the goods are', () => {
+  const putBack = { action: 'restock', byChoice: true }
+  const leave = { action: 'keep', reason: 'admin_choice' }
+
+  it('puts the items back on the admin’s word, whatever the order looks like', () => {
+    // a label was bought at payment but the parcel never left the desk
+    expect(decideRestock(paid({ status: 'processing', shippedAt: someDay, trackingNumber: '9400' }), { resolution: 'full_refund', refundAmount: 30, restock: true })).toEqual(putBack)
+    // a return that is already back, cancelled with a partial refund
+    expect(decideRestock(paid({ status: 'delivered', deliveredAt: someDay }), { resolution: 'partial_50', refundAmount: 15, restock: true })).toEqual(putBack)
+    expect(decideRestock(paid(), { resolution: 'reship', refundAmount: 0, restock: true })).toEqual(putBack)
+  })
+
+  it('leaves stock alone on the admin’s word, even for an order that never shipped', () => {
+    expect(decideRestock(paid(), { resolution: 'full_refund', refundAmount: 30, restock: false })).toEqual(leave)
+  })
+
+  it('cannot put back stock that never came off or already went back', () => {
+    expect(decideRestock(paid({ status: 'pending' }), { restock: true })).toEqual({ action: 'none' })
+    expect(decideRestock(paid({ cancelledAt: someDay }), { restock: true })).toEqual({ action: 'keep', reason: 'cancelled_before' })
+    expect(decideRestock(paid({ adminNote: paymentStockNote.oversold('A', 1) }), { restock: true })).toEqual({ action: 'keep', reason: 'payment_stock_issue' })
+  })
+})
+
 describe('hadStockTroubleAtPayment', () => {
   it('recognises every stock note the payment webhook writes, also inside a longer note', () => {
     const notes = [
@@ -141,7 +164,7 @@ describe('hadStockTroubleAtPayment', () => {
 
   it('does not mistake the note a cancellation leaves for a payment problem', () => {
     const items: RestockItem[] = [{ id: 'i1', productId: 'p1', variantId: 'v1', name: 'Wool Cat/Dog Balls - Single Ball', quantity: 2 }]
-    const reasons = ['shipped', 'partial_refund', 'reship', 'payment_stock_issue', 'cancelled_before', 'lookup_failed'] as const
+    const reasons = ['shipped', 'partial_refund', 'reship', 'payment_stock_issue', 'cancelled_before', 'admin_choice', 'lookup_failed'] as const
     for (const reason of reasons) {
       expect(hadStockTroubleAtPayment(restockNote({ action: 'keep', reason }, items, null))).toBe(false)
     }
@@ -315,6 +338,15 @@ describe('restockNote', () => {
       }),
     ).toBe(
       'Stock put back: 1 × Calming Cat & Dog Bed. Stock NOT put back, add it by hand: 2 × Wool Cat/Dog Balls - Single Ball (this variant no longer exists).',
+    )
+  })
+
+  it('says when either outcome was the admin’s choice', () => {
+    expect(restockNote({ action: 'restock', byChoice: true }, items, { restored: ['1 × Calming Cat & Dog Bed'], skipped: [] })).toBe(
+      'Stock put back (chosen when cancelling): 1 × Calming Cat & Dog Bed.',
+    )
+    expect(restockNote({ action: 'keep', reason: 'admin_choice' }, items, null)).toBe(
+      'Stock left as it is, as chosen when cancelling (2 × Wool Cat/Dog Balls - Single Ball; 1 × Calming Cat & Dog Bed).',
     )
   })
 

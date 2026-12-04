@@ -94,6 +94,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       allowed.resolution = data.resolution
     }
 
+    // Optional: the admin's own call on whether the items go back in stock.
+    if (data.restock !== undefined && typeof data.restock !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid restock value' }, { status: 400 })
+    }
+
     // A reason is mandatory for any cancellation. Use existing user reason, or admin-provided one.
     const finalReason = (data.cancellationReason as string | undefined)?.trim() || existing.cancellationReason
     if (!finalReason) {
@@ -140,6 +145,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     verdict = decideRestock(existing, {
       resolution: typeof allowed.resolution === 'string' ? allowed.resolution : undefined,
       refundAmount: refundAmt,
+      restock: typeof data.restock === 'boolean' ? data.restock : undefined,
     })
     if (verdict.action === 'restock') {
       try {
