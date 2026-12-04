@@ -76,4 +76,64 @@ describe('retired pages', () => {
   it('the store locator no longer renders developer placeholder text', () => {
     expect(read('app/store-locator/page.tsx')).not.toMatch(/production-ready route architecture/)
   })
+
+  it('the old waste bags URL redirects (301) to the renamed product', async () => {
+    const config = require('../next.config.js') as { redirects: () => Promise<Record<string, unknown>[]> }
+    const redirects = await config.redirects()
+    expect(redirects).toContainEqual({
+      source: '/products/biodegradable-waste-bags',
+      destination: '/products/dog-waste-bags',
+      statusCode: 301,
+    })
+  })
+})
+
+// ═══════════════════════════════════════════════════════════
+// Environmental claims. The waste bags are HDPE and were sold as
+// "biodegradable"; the about page promised "sustainably sourced
+// materials" and "eco-conscious packaging" with nothing behind it.
+// Copy may name a material; it may not make a general green claim.
+// ═══════════════════════════════════════════════════════════
+
+/** Every .ts/.tsx file under a directory, as paths relative to the repo root. */
+function sourceFiles(dir: string): string[] {
+  return fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const rel = `${dir}/${entry.name}`
+    if (entry.isDirectory()) return sourceFiles(rel)
+    return /\.tsx?$/.test(entry.name) ? [rel] : []
+  })
+}
+
+describe('environmental claims', () => {
+  const about = read('app/about/page.tsx')
+
+  it('the about page makes no general environmental claim', () => {
+    const retired = [
+      /eco-?friendly/i,
+      /eco-?conscious/i,
+      /sustainab/i,
+      /biodegradable/i,
+      /costing the Earth/i,
+      /environmental impact/i,
+      /\bplanet\b/i,
+      /环保/,
+      /可持续/,
+      /地球/,
+    ]
+    retired.forEach((pattern) => expect(about).not.toMatch(pattern))
+  })
+
+  it('the about page names the materials it can stand behind instead', () => {
+    expect(about).toMatch(/natural wool/)
+    expect(about).toMatch(/bamboo handle/)
+    expect(about).toMatch(/natural catnip/)
+    expect(about).toMatch(/1% of every order/)
+  })
+
+  it('no storefront source file calls anything biodegradable, degradable or compostable', () => {
+    const offenders = ['app', 'components', 'lib']
+      .flatMap(sourceFiles)
+      .filter((file) => /biodegradable|\bdegradable|compostable/i.test(read(file)))
+    expect(offenders).toEqual([])
+  })
 })
