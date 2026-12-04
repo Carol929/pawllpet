@@ -9,7 +9,7 @@ import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import { Product } from '@/lib/product-types'
 import { calculateTax } from '@/lib/tax-rates'
-import { calculateTotalWeight, isShippingEligible, isPOBox, hasUnweighedItems } from '@/lib/shipping-rates'
+import { calculateTotalWeight, isShippingEligible, isPOBox, hasUnweighedItems, FREE_STANDARD_THRESHOLD, isFreeShippingSlug } from '@/lib/shipping-rates'
 import type { ShippingRateOption } from '@/lib/shipping'
 import { StateSelect, formatPhone } from '@/components/StateSelect'
 import SupportLink from '@/components/SupportLink'
@@ -111,6 +111,10 @@ export default function CheckoutPage() {
 
   const subtotal = cartProducts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0)
   const totalCount = cartProducts.reduce((sum, p) => sum + p.quantity, 0)
+  // Beds and caves ship free on standard at any order size, so an order made
+  // up only of those needs no "add $X more" nudge (same rule as
+  // lib/shipping/provider.ts).
+  const allItemsShipFree = cartProducts.length > 0 && cartProducts.every(p => isFreeShippingSlug(p.slug))
 
   // Calculate weight, tax only after address confirmed.
   // Shipping cost comes from the selected option fetched from /api/shipping/rates.
@@ -467,8 +471,8 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          {subtotal < 80 && (
-            <div className="checkout-free-shipping">Add <strong>${(80 - subtotal).toFixed(2)}</strong> more for free standard shipping!</div>
+          {subtotal < FREE_STANDARD_THRESHOLD && !allItemsShipFree && (
+            <div className="checkout-free-shipping">Add <strong>${(FREE_STANDARD_THRESHOLD - subtotal).toFixed(2)}</strong> more for free standard shipping!</div>
           )}
         </div>
       </div>

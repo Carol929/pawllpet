@@ -50,6 +50,6 @@ export const collections = [
 
 export const blogPosts = [
   { slug: 'building-a-pet-routine', title: 'Build a Better Pet Routine in 15 Minutes', excerpt: 'Simple rituals to improve calm, health, and joy.' },
-  { slug: 'choosing-safe-materials', title: 'How We Vet Pet-Safe Materials', excerpt: 'Our sourcing checklist for modern pet homes.' },
+  { slug: 'choosing-safe-materials', title: 'How to Check a Pet Toy’s Materials', excerpt: 'A plain checklist for judging materials, size, and build.' },
   { slug: 'cat-enrichment-playbook', title: 'Cat Enrichment Playbook', excerpt: 'A practical guide to daily feline stimulation.' },
 ]

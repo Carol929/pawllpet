@@ -3,7 +3,7 @@
 
 export const blogPosts = [
   { slug: 'building-a-pet-routine', title: 'Build a Better Pet Routine in 15 Minutes', excerpt: 'The 5-5-5 framework: three small daily rituals that lower stress, curb destructive habits, and fit inside a busy schedule.', date: '2026-08-12' },
-  { slug: 'choosing-safe-materials', title: 'How We Vet Pet-Safe Materials', excerpt: 'Pet toys are less regulated than children’s toys. The exact sourcing checklist we run before a product earns a PawLL listing.', date: '2026-07-28' },
+  { slug: 'choosing-safe-materials', title: 'How to Check a Pet Toy’s Materials', excerpt: 'Pet toys are less regulated than children’s toys. A plain checklist for judging materials, size, and build before you buy, from us or anyone else.', date: '2026-07-28' },
   { slug: 'cat-enrichment-playbook', title: 'Cat Enrichment Playbook', excerpt: 'Rebuild the hunt indoors in twenty minutes a day: scheduled play, puzzle feeding, vertical territory, and scent rotation.', date: '2026-08-20' },
   { slug: 'holiday-gift-guide-for-dogs-and-cats', title: 'Holiday Gift Guide for Dogs and Cats', excerpt: 'Practical gift ideas from $5 to $90, sorted by the kind of pet you are shopping for — plus the order-by date for Christmas delivery.', date: '2026-11-28' },
   { slug: 'how-to-choose-a-dog-leash', title: 'Slip Lead vs. Standard vs. Hands-Free Dog Leash', excerpt: 'Three leash styles do three different jobs. A plain-English guide to which one fits your dog, your walks, and your hands.', date: '2026-11-27' },

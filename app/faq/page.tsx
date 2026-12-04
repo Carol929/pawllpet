@@ -38,7 +38,7 @@ const faqData: FaqSection[] = [
   {
     title: { en: 'Products', zh: '产品' },
     items: [
-      { q: { en: 'Are your products pet-safe?', zh: '产品对宠物安全吗？' }, a: { en: 'We choose materials with pet safety in mind and list what each product is made of on its page — our journal post “How We Vet Pet-Safe Materials” and the Product Safety page explain how. No toy is indestructible, so please supervise play and replace worn items.', zh: '我们在选材时把宠物安全放在首位，每个商品页面都会列出所用材质；博客文章《我们如何筛选宠物安全材料》和产品安全页面有详细说明。没有任何玩具是咬不坏的，请在看护下使用，并及时更换磨损的玩具。' } },
+      { q: { en: 'What are your products made of, and how do I use them safely?', zh: '产品用的是什么材质？怎样安全使用？' }, a: { en: 'Most product pages list the material (for example TPR, natural wool, or polyester webbing), so you can check it against your pet’s needs. Choose a size that suits your pet, supervise play, and replace anything that shows wear — no toy is indestructible. Our journal post “How to Check a Pet Toy’s Materials” and the Product Safety page go into more detail.', zh: '大多数商品页面都写明了材质（例如 TPR、天然羊毛、涤纶织带），方便你对照自家宠物的情况。请按宠物体型选择尺码，在看护下使用，有磨损及时更换——没有任何玩具是咬不坏的。博客文章《怎样看懂宠物玩具的材质》和产品安全页面有更多说明。' } },
       { q: { en: 'What sizes are available?', zh: '有哪些尺码？' }, a: { en: 'It depends on the product. Each product page lists the options you can choose (for example Medium or Large collars). If you are not sure which size fits your pet, message us through the contact form before ordering and we will help.', zh: '因商品而异。每个商品页面都会列出可选规格（例如项圈的 M 码或 L 码）。如果不确定哪个尺码适合您的宠物，请在下单前通过联系表单咨询，我们会帮您挑选。' } },
     ],
   },

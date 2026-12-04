@@ -6,8 +6,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const slides = [
   {
-    src: '/banner-eco-love.jpg',
-    alt: 'PawLL Pet - Eco love for every paw',
+    // The lettering in this image reads "love for every paw" (the word "Eco"
+    // was painted out of the original art when the old tagline was retired).
+    src: '/banner-love.jpg',
+    alt: 'PawLL Pet — love for every paw: a ginger cat and a golden retriever sitting side by side',
   },
   {
     src: '/mainpage.jpg',

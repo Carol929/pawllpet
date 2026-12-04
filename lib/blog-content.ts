@@ -73,58 +73,74 @@ export const blogArticles: BlogArticle[] = [
   {
     slug: 'choosing-safe-materials',
     date: '2026-07-28',
-    readMinutes: 6,
+    readMinutes: 5,
+    // Written as a buyer's checklist on purpose. An earlier version described
+    // an in-house vetting process ("we test the tug strength", "we approve",
+    // "we reject") that nothing on file backs up. Keep it to advice a reader
+    // can apply, plus what our own product pages verifiably show.
     intro: [
       'Here is the uncomfortable truth about pet products: they are regulated far more loosely than children’s toys. There is no mandatory safety standard a dog toy must pass before it reaches a shelf. The burden of judgment falls on brands — and on you.',
-      'This is the checklist we use at PawLL before any product earns a listing, written out so you can apply it to anything you buy, from us or anyone else.',
+      'This is a checklist of things you can see, read, or ask about before you buy, from us or anyone else.',
     ],
     sections: [
       {
         heading: 'The regulation gap',
         paragraphs: [
           'Children’s products in the US must meet CPSC rules for lead, phthalates, and small parts. Pet products have no equivalent mandatory standard, even though pets chew harder, swallow faster, and lick longer than any toddler.',
-          'That gap is why two toys that look identical online can be completely different products: one molded from food-grade material, the other from recycled plastic of unknown origin with a fresh coat of paint.',
+          'That gap is why two toys that look identical online can be completely different products. A photo cannot tell you what a toy is made of, so the listing has to.',
         ],
       },
       {
-        heading: 'Materials we accept',
+        heading: 'Look for a named material',
         paragraphs: [
-          'We approve a short list of materials with a track record:',
+          'A listing that names its material tells you more than one that says “premium” or “high quality”. Common ones, and what to expect from them:',
         ],
         list: [
-          'Food-grade silicone and natural rubber for chew toys — flexible, resilient, and safe to mouth for hours.',
-          'BPA-free, phthalate-free polymers for hard toys and bowls.',
-          'Tightly woven, machine-washable fabrics for plush and bedding — loose weaves shed threads that wrap around teeth and gut.',
-          'Uncoated, pet-safe dyes. If a color can rub off on a wet cloth, it can rub off on a tongue.',
+          'TPR (thermoplastic rubber) and natural rubber for fetch and chew toys — flexible rather than brittle, so they bend instead of snapping.',
+          'Natural fibers such as wool and cotton rope — easy to recognize, and you can see when they start to fray.',
+          'Tightly woven fabric for plush and bedding — loose weaves shed threads that a pet can swallow.',
+          'Color that stays put. If it rubs off on a damp cloth, it can rub off on a tongue.',
         ],
       },
       {
-        heading: 'What we reject',
+        heading: 'Treat test-sounding words as claims',
         paragraphs: [
-          'Cheap PVC softened with plasticizers, paints with lead pigments, brittle plastics that crack into shards, and anything with small parts that detach under a determined bite — squeakers that pop out in seconds, glued-on eyes, decorative bells on thin threads.',
-          'We also reject toys that are the wrong size for their marketing. A ball sized for a beagle is a choking hazard when the listing photo shows a mastiff.',
+          'Words such as “food-grade”, “BPA-free”, or “vet-approved” only mean something when the seller can tell you what they are based on. If a listing leans on them, ask for the test report or the standard it refers to.',
+        ],
+      },
+      {
+        heading: 'What to avoid',
+        paragraphs: [
+          'Brittle plastic that cracks into sharp pieces, paint that flakes, and anything with small parts that come off under a determined bite — squeakers that pop out in seconds, glued-on eyes, bells or charms hanging by a thread.',
+          'Watch for toys that are the wrong size for the pet in the photo, too. A ball sized for a beagle is a choking hazard for a mastiff.',
         ],
       },
       {
         heading: 'Size and stitching',
         paragraphs: [
-          'Before a plush or tug toy passes, we check double-stitched seams, test the tug strength along every axis, and confirm the toy is too large to swallow for the smallest breed it is marketed to. A toy should fail gracefully — going flat or fuzzy, not splitting into swallowable pieces.',
+          'On a plush or tug toy, look for double-stitched seams and give them a firm pull yourself before the first play session. Check that the toy is too large for your pet to swallow. A toy should fail gracefully — going flat or fuzzy, not splitting into swallowable pieces.',
         ],
       },
       {
         heading: 'Colors your pet actually sees',
         paragraphs: [
-          'Dogs see the world in blues and yellows — reds and greens flatten into muddy browns. That is why so much of our catalog leans blue and yellow: your dog can actually track the toy across the grass. It is a small detail, but it is the difference between a fetch toy and a lost toy.',
+          'Dogs see the world in blues and yellows — reds and greens flatten into muddy browns. A blue or yellow toy is easier for a dog to pick out against grass than a red one. It is a small detail, but it can be the difference between a fetch toy and a lost toy.',
         ],
       },
       {
         heading: 'Care and replacement',
         paragraphs: [
-          'Even safe materials wear out. Wash plush monthly, scrub rubber weekly if it is a daily chewer, and retire any toy with exposed stuffing, deep cracks, or pieces you cannot account for. A retired toy is cheaper than an emergency vet visit — and if you ever suspect your pet swallowed a fragment, call your vet right away.',
+          'Even good materials wear out. Wash plush monthly, scrub rubber weekly if it is a daily chewer, and retire any toy with exposed stuffing, deep cracks, or pieces you cannot account for. A retired toy is cheaper than an emergency vet visit — and if you ever suspect your pet swallowed a fragment, call your vet right away.',
+        ],
+      },
+      {
+        heading: 'Running this checklist on our products',
+        paragraphs: [
+          'Most of our own product pages name the material — TPR for the fetch toys, natural wool for the wool balls, polyester webbing for the patterned collars and leashes — so you can apply everything above to what we sell. If a page leaves out something you want to know, ask us through the contact form before you order.',
         ],
       },
     ],
-    cta: { text: 'Read our full product safety standards', href: '/product-safety' },
+    cta: { text: 'Read our product safety guidance', href: '/product-safety' },
   },
   {
     slug: 'cat-enrichment-playbook',
@@ -174,7 +190,7 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
     ],
-    cta: { text: 'Gear up the hunt — shop cat toys and perches', href: '/shop-by-pet' },
+    cta: { text: 'Gear up the hunt — shop cat toys', href: '/shop-by-pet' },
   },
   {
     slug: 'holiday-gift-guide-for-dogs-and-cats',
@@ -200,7 +216,7 @@ export const blogArticles: BlogArticle[] = [
       {
         heading: 'For the dog who lives for fetch',
         paragraphs: [
-          'Fetch toys should be soft enough to be kind to teeth and big enough that they cannot be swallowed. Flexible flying discs and lightweight foam balls are easier on a dog’s mouth than hard plastic, and bright orange or blue is easier for dogs to track against grass.',
+          'Fetch toys should be soft enough to be kind to teeth and big enough that they cannot be swallowed. Flexible flying discs and lightweight foam balls are easier on a dog’s mouth than hard plastic. Blue is the easier color for a dog to pick out against grass; bright orange is the easier one for you to find afterwards.',
           'If the dog on your list likes to tug as much as chase, a rope-and-ball toy does both jobs.',
         ],
         shop: [

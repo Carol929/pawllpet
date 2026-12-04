@@ -362,8 +362,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
               <div className="pdp-shipping-item">
                 <ShieldCheck size={20} />
                 <div>
-                  <strong>{locale === 'zh' ? '品质保证' : 'Quality Guarantee'}</strong>
-                  <p>{locale === 'zh' ? '所有产品均经过严格质检' : 'All products undergo strict quality checks'}</p>
+                  <strong>{locale === 'zh' ? '安全使用' : 'Safe Use'}</strong>
+                  <p>{locale === 'zh' ? '请选对尺码，在看护下使用，有磨损及时更换' : 'Choose the right size, supervise play, and replace items that show wear'}</p>
                 </div>
               </div>
             </div>
