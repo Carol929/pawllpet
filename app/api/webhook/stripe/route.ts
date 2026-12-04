@@ -14,6 +14,8 @@ import {
   sendShippingNotificationEmail,
 } from '@/lib/email'
 import { getCarrierTrackingUrl, purchaseLabel } from '@/lib/shipping'
+import { destockComponents, resolveBundleOrderItems } from '@/lib/bundle-stock'
+import type { ComponentRow } from '@/lib/bundles'
 import type Stripe from 'stripe'
 
 export async function POST(request: NextRequest) {
@@ -102,8 +104,35 @@ export async function POST(request: NextRequest) {
 
       console.log(`[Stripe Webhook] Order ${orderId} marked as paid, ${order.items.length} items to destock`)
 
+      // Sets assembled from other products (lib/bundles.ts) come off the stock
+      // of their components, not off the set's own variant row.
+      let setLines = new Map<string, ComponentRow[] | null>()
+      try {
+        setLines = await resolveBundleOrderItems(order.items)
+      } catch (err) {
+        console.error(`[Stripe Webhook] FAILED to work out which lines of order ${orderId} are sets:`, err)
+        adminNotes.push('Could not check whether this order contains a set — verify the stock of its items by hand.')
+      }
+
       for (const item of order.items) {
         try {
+          if (setLines.has(item.id)) {
+            const components = setLines.get(item.id) ?? null
+            if (!components) {
+              console.error(`[Stripe Webhook] Set "${item.name}" in order ${orderId} cannot be matched to its component products — stock NOT adjusted`)
+              adminNotes.push(`Set "${item.name}" ×${item.quantity} could not be matched to its component products — stock NOT adjusted, fix by hand.`)
+              continue
+            }
+            const parts = components.map(c => c.label).join(' + ')
+            if (await destockComponents(components, item.quantity)) {
+              console.log(`[Stripe Webhook] Decremented stock for set "${item.name}" components (${parts}) by ${item.quantity}`)
+            } else {
+              console.error(`[Stripe Webhook] OVERSOLD: not enough component stock (${parts}) to fulfill ${item.quantity}× "${item.name}" for order ${orderId}`)
+              adminNotes.push(`Oversold: "${item.name}" ×${item.quantity} — a component (${parts}) had insufficient stock at payment, needs manual restock/refund.`)
+            }
+            continue
+          }
+
           // Conditional decrement (stock >= quantity) so concurrent paid orders
           // can't drive stock negative. count === 0 means it would have oversold.
           const result = item.variantId

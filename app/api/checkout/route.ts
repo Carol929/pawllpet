@@ -10,6 +10,8 @@ import { calculateTax } from '@/lib/tax-rates'
 import { calculateShipping, calculateTotalWeight, isFreeShippingSlug, isShippingEligible, isPOBox, hasUnweighedItems } from '@/lib/shipping-rates'
 import { FREE_GIFT_MIN_PAID_TOTAL, freeGiftBlocked } from '@/lib/checkout-rules'
 import { validateRateId } from '@/lib/shipping'
+import { allComponentRefs, findComponentShortage, isBundleSlug, resolveComponents, sellableFrom, type StockLine } from '@/lib/bundles'
+import { loadComponentIndex } from '@/lib/bundle-stock'
 import { prisma } from '@/lib/db'
 import { SUPPORT_LABEL } from '@/lib/support'
 import { requireUser } from '@/lib/user-auth'
@@ -66,6 +68,12 @@ export async function POST(request: NextRequest) {
     })
 
     const productMap = new Map(products.map(p => [p.id, p]))
+    // Sets assembled from other products (lib/bundles.ts) have no stock of
+    // their own: what can be sold is what their components allow. Loaded only
+    // when the cart contains a set.
+    const setSlugs = products.filter(p => isBundleSlug(p.slug)).map(p => p.slug)
+    const componentIndex = setSlugs.length > 0 ? await loadComponentIndex(allComponentRefs(setSlugs)) : null
+    const stockLines: StockLine[] = []
     const lineItems: { price_data: { currency: string; product_data: { name: string; images?: string[] }; unit_amount: number; tax_behavior: 'exclusive' }; quantity: number }[] = []
     const orderItems: { productId: string; variantId?: string; name: string; image: string; price: number; quantity: number }[] = []
     let subtotal = 0
@@ -95,8 +103,21 @@ export async function POST(request: NextRequest) {
         }
         price = variant.price
         itemName = `${product.name} - ${variant.name}`
-        if (variant.stock < item.quantity) {
-          return NextResponse.json({ error: `${itemName} only has ${variant.stock} in stock` }, { status: 400 })
+        let available = variant.stock
+        if (componentIndex && isBundleSlug(product.slug)) {
+          // A set that cannot be matched to its components is not sellable —
+          // never fall back to the set's own stock column.
+          const components = resolveComponents(product.slug, variant.name, componentIndex)
+          if (!components) {
+            console.error(`[Checkout] "${itemName}" cannot be matched to its component products (lib/bundles.ts) — treated as out of stock`)
+          }
+          available = sellableFrom(components)
+          stockLines.push({ quantity: item.quantity, variantId: variant.id, components })
+        } else {
+          stockLines.push({ quantity: item.quantity, variantId: variant.id })
+        }
+        if (available < item.quantity) {
+          return NextResponse.json({ error: `${itemName} only has ${available} in stock` }, { status: 400 })
         }
       } else {
         // Non-variant product: a variantId here is bogus.
@@ -137,6 +158,18 @@ export async function POST(request: NextRequest) {
 
     if (!lineItems.length) {
       return NextResponse.json({ error: 'No valid products' }, { status: 400 })
+    }
+
+    // Several lines can draw on one component: two sets that share a leash, or
+    // a set plus that leash bought on its own. Each line passed on its own
+    // above; this checks them together.
+    if (componentIndex) {
+      const shortage = findComponentShortage(stockLines)
+      if (shortage) {
+        return NextResponse.json({
+          error: `Your cart needs ${shortage.needed} of ${shortage.row.label}, but only ${shortage.row.stock} ${shortage.row.stock === 1 ? 'is' : 'are'} in stock. Please reduce the quantity.`,
+        }, { status: 400 })
+      }
     }
 
     // A free ($0) gift line needs enough paid merchandise alongside it. Judged

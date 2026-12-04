@@ -93,7 +93,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const effectiveStock = (() => {
     if (item.variants && item.variants.length > 0) {
       if (selectedVariant !== null) return item.variants[selectedVariant]?.stock ?? 0
-      return item.variants.reduce((sum, v) => sum + v.stock, 0)
+      // The product-level number is the variants added up, except for sets,
+      // whose variants share components (lib/bundles.ts) — so prefer it.
+      return item.stock ?? item.variants.reduce((sum, v) => sum + v.stock, 0)
     }
     return item.stock ?? 0
   })()
