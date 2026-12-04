@@ -146,6 +146,14 @@ describe('environmental claims', () => {
     expect(offenders).toEqual([])
     expect(about).toMatch(/Love for every paw\./)
   })
+
+  it('the hero banner that had the old tagline lettered into it is gone', () => {
+    // public/banner-eco-love.jpg carried "Eco love for every paw" in the artwork
+    // itself, where no source-code check can see it.
+    expect(fs.existsSync(path.join(root, 'public/banner-eco-love.jpg'))).toBe(false)
+    expect(fs.existsSync(path.join(root, 'public/banner-love.jpg'))).toBe(true)
+    expect(read('components/HeroCarousel.tsx')).toMatch(/src: '\/banner-love\.jpg'/)
+  })
 })
 
 // ═══════════════════════════════════════════════════════════
