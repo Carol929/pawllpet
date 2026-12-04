@@ -180,8 +180,9 @@ function buildOffers(product: Product, url: string): Record<string, unknown> | u
  * schema.org Product for a product page.
  *
  * Deliberately absent:
- * - aggregateRating / review — the reviews in the database are not from
- *   verified purchases, so they must not be marked up.
+ * - aggregateRating / review — not marked up. The reviews table holds rows
+ *   that are not from buyers; if ratings are ever added here they must come
+ *   from lib/verified-reviews.ts (buyers only), never from the table as-is.
  * - hasMerchantReturnPolicy — refunds are only for damaged, defective or wrong
  *   items (app/returns-policy); schema.org cannot say that without reading as a
  *   general "30-day returns" promise in search results.

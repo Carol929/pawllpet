@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { onlyFromBuyers } from '@/lib/verified-reviews'
 
 // Public-name form: first name + last initial (e.g. "Sarah M."). The per-product
 // reviews already show the full name; the homepage wall is a touch more discreet.
@@ -16,26 +17,29 @@ function displayName(full: string | null): string {
 /**
  * GET /api/reviews/recent
  *
- * Recent, positive (>=4★) REAL customer reviews that have written feedback,
- * across all products — for the homepage social-proof section. Returns real
- * data only; the section hides itself when there aren't enough.
+ * Recent, positive (>=4★) reviews with written feedback, across all products —
+ * for the homepage social-proof section. Only reviews written by customers
+ * who bought the product (lib/reviews.ts); the section hides itself when there
+ * aren't enough.
  */
 export async function GET() {
   try {
-    const reviews = await prisma.review.findMany({
-      where: { rating: { gte: 4 }, body: { not: null } },
-      include: {
-        user: { select: { fullName: true, avatarUrl: true } },
-        product: { select: { name: true, slug: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 60,
-    })
+    // The newest 60 candidates are checked against their authors' orders —
+    // far more than the wall shows.
+    const reviews = await onlyFromBuyers(
+      await prisma.review.findMany({
+        where: { rating: { gte: 4 }, body: { not: null } },
+        include: {
+          user: { select: { fullName: true, avatarUrl: true } },
+          product: { select: { name: true, slug: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 60,
+      }),
+    )
 
-    // Keep at most ONE review per person, so the wall reflects genuinely diverse
-    // customers — not a single account (e.g. a tester) reviewing many products.
-    // The homepage section requires several distinct authors before it shows, so
-    // demo/seed data authored by one account never surfaces as "social proof".
+    // Keep at most ONE review per person, so the wall reflects several
+    // different customers rather than one who bought and reviewed many products.
     const seenUsers = new Set<string>()
     const cleaned: Array<{ id: string; rating: number; title: string | null; body: string | null; author: string; product: { name: string; slug: string } }> = []
     for (const r of reviews) {

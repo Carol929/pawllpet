@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -14,6 +14,7 @@ import { ProductGrid } from '@/components/ProductGrid'
 import { RecentlyViewed } from '@/components/RecentlyViewed'
 import { useWishlist } from '@/lib/wishlist-context'
 import { recordView } from '@/lib/recently-viewed'
+import { REVIEW_BODY_MAX, REVIEW_TITLE_MAX, shownRating } from '@/lib/reviews'
 import { FREE_STANDARD_THRESHOLD, isFreeShippingSlug } from '@/lib/shipping-rates'
 
 function parseDescription(desc: string) {
@@ -51,11 +52,15 @@ export function ProductDetailClient({ product }: { product: Product }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Reviews
+  // Reviews — the API only returns ones written by customers who bought this
+  // product, and only those customers get the form (lib/reviews.ts).
   interface ReviewData { id: string; rating: number; title?: string; body?: string; createdAt: string; user: { name: string; avatar?: string } }
   const [reviews, setReviews] = useState<ReviewData[]>([])
+  const [reviewsLoaded, setReviewsLoaded] = useState(false)
+  const [canReview, setCanReview] = useState(false)
   const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', body: '' })
   const [submittingReview, setSubmittingReview] = useState(false)
+  const [reviewError, setReviewError] = useState('')
 
   // Pet match
   const [petNames, setPetNames] = useState<string[]>([])
@@ -74,11 +79,65 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const { products: relatedAll } = useProducts({ category: item.category, limit: '5' })
   const related = relatedAll.filter(p => p.id !== item.id).slice(0, 4)
 
+  // The review list from the API, or null when it could not be read.
+  const fetchReviews = useCallback(
+    (): Promise<ReviewData[] | null> =>
+      fetch(`/api/products/${slug}/reviews`)
+        .then(r => r.json())
+        .then((data: unknown) => (Array.isArray(data) ? (data as ReviewData[]) : null))
+        .catch(() => null),
+    [slug],
+  )
+  const showReviews = useCallback((list: ReviewData[] | null) => {
+    if (!list) return // leave the page as it was rendered
+    setReviews(list)
+    setReviewsLoaded(true)
+  }, [])
+
   // Record the view + load reviews (client-only side effects).
   useEffect(() => {
     recordView(product.id)
-    fetch(`/api/products/${slug}/reviews`).then(r => r.json()).then(setReviews).catch(() => {})
-  }, [slug, product.id])
+    fetchReviews().then(showReviews)
+  }, [fetchReviews, showReviews, product.id])
+
+  // Only a signed-in customer who bought this product may review it. (The
+  // server enforces this on submit; here it only decides what to show.)
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    fetch(`/api/products/${slug}/reviews/eligibility`)
+      .then(r => r.json())
+      .then((data: { canReview?: boolean }) => { if (!cancelled) setCanReview(data?.canReview === true) })
+      .catch(() => { if (!cancelled) setCanReview(false) })
+    return () => { cancelled = true }
+  }, [user, slug])
+  const showReviewForm = mounted && !!user && canReview
+
+  async function submitReview() {
+    setSubmittingReview(true)
+    setReviewError('')
+    try {
+      const res = await fetch(`/api/products/${slug}/reviews`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reviewForm),
+      })
+      if (res.ok) {
+        showReviews(await fetchReviews())
+        setReviewForm({ rating: 5, title: '', body: '' })
+      } else {
+        const data: { error?: string } = await res.json().catch(() => ({}))
+        setReviewError(data.error || (locale === 'zh' ? '评价未能提交，请稍后再试。' : 'We could not save your review. Please try again.'))
+      }
+    } catch {
+      setReviewError(locale === 'zh' ? '评价未能提交，请稍后再试。' : 'We could not save your review. Please try again.')
+    }
+    setSubmittingReview(false)
+  }
+
+  // Stars and average only when buyers have reviewed this product; nothing
+  // otherwise (never "0.0" or a row of empty stars).
+  const rating = shownRating(item.rating, reviewsLoaded ? reviews.map(r => r.rating) : null)
+  const reviewCountLabel = (count: number) => `${count} ${locale === 'zh' ? '条评价' : count === 1 ? 'review' : 'reviews'}`
 
   const images = item.images?.length ? item.images : [item.image]
   const displayPrice = selectedVariant !== null && item.variants?.[selectedVariant]
@@ -195,19 +254,19 @@ export function ProductDetailClient({ product }: { product: Product }) {
             </div>
           </div>
 
-          {(item.rating > 0 || reviews.length > 0) && (
+          {rating && (
             <button
               className="pdp-rating-row"
               onClick={() => { setActiveTab('reviews'); document.querySelector('.pdp-tabs-section')?.scrollIntoView({ behavior: 'smooth' }) }}
-              aria-label={`${item.rating > 0 ? `Rated ${item.rating.toFixed(1)} out of 5, ` : ''}${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'} — read reviews`}
+              aria-label={`Rated ${rating.average.toFixed(1)} out of 5${rating.count !== null ? `, ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}` : ''} — read reviews`}
             >
               <span className="pdp-rating-stars" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map(n => (
-                  <Star key={n} size={15} fill={n <= Math.round(item.rating) ? '#D4B28C' : 'none'} color="#D4B28C" />
+                  <Star key={n} size={15} fill={n <= Math.round(rating.average) ? '#D4B28C' : 'none'} color="#D4B28C" />
                 ))}
               </span>
               <span className="pdp-rating-text">
-                {item.rating > 0 ? `${item.rating.toFixed(1)} · ` : ''}{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+                {rating.average.toFixed(1)}{rating.count !== null ? ` · ${reviewCountLabel(rating.count)}` : ''}
               </span>
             </button>
           )}
@@ -371,44 +430,39 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
           {activeTab === 'reviews' && (
             <div className="pdp-reviews">
-              {/* Review Summary */}
-              <div className="pdp-review-summary">
-                <div className="pdp-review-avg">
-                  <Star size={20} fill="#D4B28C" color="#D4B28C" />
-                  <span>{item.rating > 0 ? item.rating.toFixed(1) : '—'}</span>
+              {/* Review Summary — only when buyers have reviewed this product */}
+              {rating && (
+                <div className="pdp-review-summary">
+                  <div className="pdp-review-avg">
+                    <Star size={20} fill="#D4B28C" color="#D4B28C" />
+                    <span>{rating.average.toFixed(1)}</span>
+                  </div>
+                  {rating.count !== null && <span className="pdp-review-count">{reviewCountLabel(rating.count)}</span>}
                 </div>
-                <span className="pdp-review-count">{reviews.length} {locale === 'zh' ? '条评价' : reviews.length === 1 ? 'review' : 'reviews'}</span>
-              </div>
+              )}
 
-              {/* Write Review Form */}
-              {mounted && user && (
+              {/* Write Review Form — customers who bought this product; everyone else is told why there is none */}
+              {showReviewForm ? (
                 <div className="pdp-review-form">
                   <h4>{locale === 'zh' ? '写评价' : 'Write a Review'}</h4>
                   <div className="pdp-review-stars">
                     {[1,2,3,4,5].map(n => (
-                      <button key={n} className="pdp-star-btn" onClick={() => setReviewForm(f => ({ ...f, rating: n }))}>
+                      <button key={n} className="pdp-star-btn" onClick={() => setReviewForm(f => ({ ...f, rating: n }))} aria-label={`${n} out of 5`}>
                         <Star size={20} fill={n <= reviewForm.rating ? '#D4B28C' : 'none'} color="#D4B28C" />
                       </button>
                     ))}
                   </div>
-                  <input placeholder={locale === 'zh' ? '标题（可选）' : 'Title (optional)'} value={reviewForm.title} onChange={e => setReviewForm(f => ({ ...f, title: e.target.value }))} className="pdp-review-input" />
-                  <textarea placeholder={locale === 'zh' ? '分享你的体验...' : 'Share your experience...'} value={reviewForm.body} onChange={e => setReviewForm(f => ({ ...f, body: e.target.value }))} className="pdp-review-textarea" rows={3} />
-                  <button className="btn-primary btn-sm" disabled={submittingReview} onClick={async () => {
-                    setSubmittingReview(true)
-                    try {
-                      await fetch(`/api/products/${slug}/reviews`, {
-                        method: 'POST', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(reviewForm),
-                      })
-                      const updated = await fetch(`/api/products/${slug}/reviews`).then(r => r.json())
-                      setReviews(updated)
-                      setReviewForm({ rating: 5, title: '', body: '' })
-                    } catch {}
-                    setSubmittingReview(false)
-                  }}>
+                  <input placeholder={locale === 'zh' ? '标题（可选）' : 'Title (optional)'} value={reviewForm.title} onChange={e => setReviewForm(f => ({ ...f, title: e.target.value }))} className="pdp-review-input" maxLength={REVIEW_TITLE_MAX} />
+                  <textarea placeholder={locale === 'zh' ? '分享你的体验...' : 'Share your experience...'} value={reviewForm.body} onChange={e => setReviewForm(f => ({ ...f, body: e.target.value }))} className="pdp-review-textarea" rows={3} maxLength={REVIEW_BODY_MAX} />
+                  {reviewError && <p className="pdp-review-error" role="alert">{reviewError}</p>}
+                  <button className="btn-primary btn-sm" disabled={submittingReview} onClick={submitReview}>
                     {submittingReview ? '...' : locale === 'zh' ? '提交评价' : 'Submit Review'}
                   </button>
                 </div>
+              ) : (
+                <p className="pdp-review-note">
+                  {locale === 'zh' ? '评价来自购买过这件商品的顾客。' : 'Reviews come from customers who bought this item.'}
+                </p>
               )}
 
               {/* Review List */}
@@ -429,7 +483,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   ))}
                 </div>
               ) : (
-                <p className="pdp-review-empty">{locale === 'zh' ? '暂无评价，成为第一个评价的人！' : 'No reviews yet. Be the first to review!'}</p>
+                <p className="pdp-review-empty">{locale === 'zh' ? '暂无评价。' : 'No reviews yet.'}</p>
               )}
             </div>
           )}

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db'
 import { withBundleStock } from '@/lib/bundle-stock'
+import { ratingsByProduct } from '@/lib/verified-reviews'
 export type { Product } from '@/lib/product-types'
 import type { Product } from '@/lib/product-types'
 
@@ -11,7 +12,6 @@ function toProductDTO(dbProduct: {
   description: string
   petType: string
   price: number
-  rating: number
   isNew: boolean
   isBestSeller: boolean
   isDrop: boolean
@@ -52,7 +52,9 @@ function toProductDTO(dbProduct: {
     categories: dbProduct.categories?.map(c => c.slug),
     petType: dbProduct.petType as 'Dog' | 'Cat' | 'Both',
     price: displayPrice,
-    rating: dbProduct.rating,
+    // Filled in by forStorefront() from buyers' reviews. The products.rating
+    // column is deliberately not read here.
+    rating: 0,
     isNew: dbProduct.isNew,
     isBestSeller: dbProduct.isBestSeller,
     isDrop: dbProduct.isDrop,
@@ -86,6 +88,25 @@ const listInclude = {
   category: { select: { name: true, slug: true } },
   images: { take: 1, orderBy: { sortOrder: 'asc' as const } },
   variants: { select: { id: true, name: true, price: true, stock: true }, orderBy: { sortOrder: 'asc' as const } },
+}
+
+/**
+ * The two things a product row cannot say on its own, read side by side:
+ * - a set assembled from other products (lib/bundles.ts) has no stock of its
+ *   own, so its stock is what its components allow;
+ * - the rating is the average of the reviews written by customers who bought
+ *   the product (lib/reviews.ts), 0 when there are none.
+ */
+async function forStorefront(products: Product[]): Promise<Product[]> {
+  const [stocked, ratings] = await Promise.all([
+    withBundleStock(products),
+    // A rating is decoration; failing to read one must not take the shop down.
+    ratingsByProduct(products.map((product) => product.id)).catch((err) => {
+      console.error('[reviews] could not read ratings, showing none:', err)
+      return new Map<string, { average: number }>()
+    }),
+  ])
+  return stocked.map((product) => ({ ...product, rating: ratings.get(product.id)?.average ?? 0 }))
 }
 
 export async function getProducts(filters?: {
@@ -146,7 +167,6 @@ export async function getProducts(filters?: {
     case 'price_desc': orderBy = { price: 'desc' }; break
     case 'newest': orderBy = { createdAt: 'desc' }; break
     case 'name': orderBy = { name: 'asc' }; break
-    case 'rating': orderBy = { rating: 'desc' }; break
   }
 
   const pageSize = filters?.limit || filters?.pageSize || undefined
@@ -154,6 +174,19 @@ export async function getProducts(filters?: {
   const needsCount = filters?.page || filters?.pageSize // Only count when paginating
 
   const include = filters?.full ? fullInclude : listInclude
+
+  // "Top rated" cannot be sorted by the database: the rating shoppers see is
+  // worked out from buyers' reviews, not read from a column. So read every
+  // match (newest first, which is how ties stay ordered), rate them, then sort
+  // and page here. The catalog is a few dozen products.
+  if (filters?.sortBy === 'rating') {
+    const matches = await prisma.product.findMany({ where, include, orderBy: { createdAt: 'desc' } })
+    const rated = (await forStorefront(matches.map(toProductDTO))).sort((a, b) => b.rating - a.rating)
+    const start = skip ?? 0
+    const page = pageSize ? rated.slice(start, start + pageSize) : rated
+    return { products: page, total: needsCount ? rated.length : page.length }
+  }
+
   const findPromise = prisma.product.findMany({
     where,
     include,
@@ -162,15 +195,13 @@ export async function getProducts(filters?: {
     skip,
   })
 
-  // Sets assembled from other products (lib/bundles.ts) have no stock of their
-  // own; withBundleStock replaces theirs with what the components allow.
   if (needsCount) {
     const [products, total] = await Promise.all([findPromise, prisma.product.count({ where })])
-    return { products: await withBundleStock(products.map(toProductDTO)), total }
+    return { products: await forStorefront(products.map(toProductDTO)), total }
   }
 
   const products = await findPromise
-  return { products: await withBundleStock(products.map(toProductDTO)), total: products.length }
+  return { products: await forStorefront(products.map(toProductDTO)), total: products.length }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -179,7 +210,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? (await withBundleStock([toProductDTO(product)]))[0] : null
+  return product ? (await forStorefront([toProductDTO(product)]))[0] : null
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
@@ -188,7 +219,7 @@ export async function getProductById(id: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? (await withBundleStock([toProductDTO(product)]))[0] : null
+  return product ? (await forStorefront([toProductDTO(product)]))[0] : null
 }
 
 export async function getCategories() {

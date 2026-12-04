@@ -76,6 +76,7 @@ prisma/
 - **Product variants** are stored as JSON on Product, not as separate rows. The `variantIndex` in cart items is the position in that JSON array.
 - **Stripe webhook** at [app/api/webhook/stripe/route.ts](./app/api/webhook/stripe/route.ts) is the source of truth for "order paid" — the API route that creates the order only creates a `pending` record.
 - **Cart state** is in localStorage via [lib/cart-context.tsx](./lib/cart-context.tsx). User accounts don't persist carts server-side (yet).
+- **Reviews are buyers-only.** A review is accepted, listed or averaged only if its author has a paid order containing that product — the rule is in [lib/reviews.ts](./lib/reviews.ts), the queries in [lib/verified-reviews.ts](./lib/verified-reviews.ts). The storefront rating is computed from those reviews on every read; the `Product.rating` column is not trusted. Never seed, script or import reviews.
 
 ## Branching
 

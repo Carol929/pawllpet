@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireUser } from '@/lib/user-auth'
+import { withBuyerRatings } from '@/lib/verified-reviews'
 
 export async function GET(request: NextRequest) {
   const authResult = await requireUser(request)
@@ -32,11 +33,17 @@ export async function GET(request: NextRequest) {
     image: w.product.images[0]?.url || '/product-placeholder.svg',
     category: w.product.category.slug,
     petType: w.product.petType,
-    rating: w.product.rating,
+    rating: 0,
     wishlistId: w.id,
   }))
 
-  return NextResponse.json(products)
+  // Same rating as everywhere else on the storefront: buyers' reviews only.
+  // If it cannot be read, the wishlist still loads, unrated.
+  const rated = await withBuyerRatings(products).catch((err) => {
+    console.error('[reviews] could not read ratings for the wishlist, showing none:', err)
+    return products
+  })
+  return NextResponse.json(rated)
 }
 
 export async function POST(request: NextRequest) {
