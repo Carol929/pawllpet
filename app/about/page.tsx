@@ -14,7 +14,7 @@ export default function AboutPage() {
     <main className="container page-stack">
       {/* Hero */}
       <section className="about-hero">
-        <h1 className="about-hero-title">Eco love for every paw.</h1>
+        <h1 className="about-hero-title">Love for every paw.</h1>
         <p className="about-hero-slogan">
           {en
             ? 'PawLL is a small pet brand based in Arlington, Virginia. We sell toys, collars, leashes, beds and walk essentials for dogs and cats, and pledge 1% of every order to animal shelters and rescues.'
@@ -49,7 +49,7 @@ export default function AboutPage() {
           <div className="info-card">
             <Shield size={28} />
             <h3>{en ? 'Safety First' : '安全优先'}</h3>
-            <p>{en ? 'All materials are rigorously tested to ensure they\'re safe and non-toxic for pets and families.' : '所有材料均经过严格测试，确保对宠物和家庭安全无毒。'}</p>
+            <p>{en ? 'Pick the size that suits your pet, stay close during play, and replace a toy once it shows wear. Most product pages name the material — TPR, natural wool, polyester webbing — so you can judge what suits your pet.' : '按宠物的体型选尺码，玩的时候在旁边看着，玩具有磨损就及时更换。大多数商品页都写明了材质（如 TPR、天然羊毛、涤纶织带），方便你判断是否适合自家宠物。'}</p>
           </div>
           <div className="info-card">
             <Heart size={28} />
@@ -158,8 +158,8 @@ export default function AboutPage() {
       <section className="about-cta">
         <h2>{en ? 'Join the PawLL Family' : '加入 PawLL 大家庭'}</h2>
         <p>{en
-          ? 'Every purchase supports shelter animals: 1% of every order is pledged to animal shelters and rescues. Eco love for every paw.'
-          : '每一次购买都支持救助动物：每笔订单的 1% 会承诺捐给动物收容所和救助组织。生态之爱，献给每一只爪子。'}</p>
+          ? 'Every purchase supports shelter animals: 1% of every order is pledged to animal shelters and rescues. Love for every paw.'
+          : '每一次购买都支持救助动物：每笔订单的 1% 会承诺捐给动物收容所和救助组织。把爱献给每一只爪子。'}</p>
         <Link href="/shop" className="btn-primary">{en ? 'Shop Now' : '立即购物'} →</Link>
       </section>
     </main>

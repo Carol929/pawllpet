@@ -6,8 +6,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const slides = [
   {
+    // The old tagline is still lettered into this image; the alt text describes
+    // the picture instead of repeating it. Replacing the art is a separate job.
     src: '/banner-eco-love.jpg',
-    alt: 'PawLL Pet - Eco love for every paw',
+    alt: 'PawLL Pet — a ginger cat and a golden retriever sitting side by side',
   },
   {
     src: '/mainpage.jpg',

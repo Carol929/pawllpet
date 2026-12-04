@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // thin layout (same pattern as app/giving/layout.tsx).
 export const metadata: Metadata = {
   title: 'Product Safety',
-  description: 'How PawLL tests and sources materials to keep pet products safe.',
+  description: 'Safety guidance and disclaimer for PawLL pet products: supervised use, choosing the right size, choking hazards, and material sensitivities.',
   alternates: { canonical: '/product-safety' },
 }
 

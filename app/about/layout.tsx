@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // thin layout (same pattern as app/giving/layout.tsx).
 export const metadata: Metadata = {
   title: 'About PawLL',
-  description: 'The story behind PawLL: a Virginia-based pet brand making premium, pet-safe supplies for dogs and cats.',
+  description: 'PawLL is a small pet brand in Arlington, Virginia selling toys, collars, leashes and beds for dogs and cats. 1% of every order is pledged to animal shelters.',
   alternates: { canonical: '/about' },
 }
 
