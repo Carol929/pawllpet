@@ -10,6 +10,11 @@ const nextConfig = {
       // product that does not exist (and listed the collar + leash set under
       // that heading), so send anyone with the URL to the real bundles page.
       { source: '/mystery-boxes', destination: '/bundles', permanent: true },
+      // The waste bags are HDPE (plastic) and were listed as "Biodegradable
+      // Waste Bags". The product was renamed and its slug changed with it, so
+      // keep the old URL working. A literal 301, as asked for, rather than the
+      // 308 that `permanent: true` produces.
+      { source: '/products/biodegradable-waste-bags', destination: '/products/dog-waste-bags', statusCode: 301 },
     ]
   },
   async headers() {

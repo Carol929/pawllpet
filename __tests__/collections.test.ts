@@ -28,7 +28,7 @@ const catalog: Product[] = [
   p('Dog Rope Ball Toy', 'toys', 'Dog', 9.99, ['toys', 'accessories']),
   p('Adjustable Dog Leash with Shock Absorption', 'accessories', 'Dog', 12.99),
   p('Fashion Dog Collar', 'accessories', 'Dog', 34.99),
-  p('Biodegradable Waste Bags', 'accessories', 'Both', 4.99),
+  p('Dog Waste Bags', 'accessories', 'Both', 4.99),
   p('CatMint Splash Fish Toy', 'toys', 'Cat', 13.99),
   p('Natural Wood Cat Wand Toy', 'accessories', 'Cat', 11.99),
   p('Luxury Velvet Dog Collar, Gold-Tone Metal Buckle, Adjustable Neck Strap', 'accessories', 'Dog', 24.97),
@@ -120,7 +120,7 @@ describe('collection membership', () => {
 
   it('walk-essentials: leashes, waste bags and the holder — no collars on their own', () => {
     const names = namesIn('walk-essentials')
-    expect(names).toContain('Biodegradable Waste Bags')
+    expect(names).toContain('Dog Waste Bags')
     expect(names).toContain('Dog Poop Bag Holder')
     expect(names).toContain('Slip Lead Dog Leash P')
     expect(names).not.toContain('Fashion Dog Collar')
