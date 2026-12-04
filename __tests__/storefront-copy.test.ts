@@ -223,3 +223,13 @@ describe('the Journal article on materials is a buyer checklist, not a vetting p
     expect(text).toMatch(/Most of our own product pages name the material/)
   })
 })
+
+describe('checkout free-shipping nudge', () => {
+  it('uses the shared threshold instead of a hard-coded amount', () => {
+    const checkout = read('app/checkout/page.tsx')
+    expect(checkout).toMatch(/subtotal < FREE_STANDARD_THRESHOLD/)
+    expect(checkout).toMatch(/FREE_STANDARD_THRESHOLD - subtotal/)
+    expect(checkout).not.toMatch(/subtotal\s*<\s*\d/)
+    expect(checkout).not.toMatch(/\(\s*\d+\s*-\s*subtotal\s*\)/)
+  })
+})
