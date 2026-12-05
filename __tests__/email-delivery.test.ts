@@ -16,8 +16,10 @@ vi.mock('resend', () => ({
 
 // Import AFTER mocking
 import {
+  sendAdminCancellationRequestEmail,
   sendContactFormEmail,
   sendNewsletterWelcomeEmail,
+  sendOrderCancellationResultEmail,
   sendShippingNotificationEmail,
   sendVerificationEmail,
 } from '@/lib/email'
@@ -109,6 +111,56 @@ describe('customer emails', () => {
     expect(html).toContain('https://pawllpet.com/contact')
     expect(html).not.toContain('support@pawllpet.com')
     expect(html).not.toMatch(/reply to this email/i)
+  })
+})
+
+describe('cancellation emails', () => {
+  it('tell the admin that confirming in the admin sends the refund — not to refund by hand in Stripe', async () => {
+    await sendAdminCancellationRequestEmail({
+      orderId: 'order_12345678',
+      customerName: 'Jane Doe',
+      customerEmail: 'jane@example.com',
+      orderStatus: 'paid',
+      orderTotal: 34.98,
+      reason: 'Ordered the wrong size',
+    })
+    const payload = lastPayload()
+    expect(payload.to).toBe('owner@example.com')
+    expect(payload.html).toContain('Confirming the cancellation in the admin sends the refund (if any) through Stripe.')
+    expect(payload.html).toContain('Do not refund it again in the Stripe Dashboard.')
+    // the old wording asked for a second, manual refund on top of the automatic one
+    expect(payload.html).not.toMatch(/must be issued manually/i)
+  })
+
+  it('show the customer the message written for them, and no note section when there is none', async () => {
+    const result = { orderId: 'order_12345678', resolution: 'full_refund', refundAmount: 34.98, orderTotal: 34.98 }
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...result, adminNote: 'Sorry for the wait.' })
+    expect(lastPayload().html).toContain('Note from our team')
+    expect(lastPayload().html).toContain('Sorry for the wait.')
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...result, adminNote: null })
+    expect(lastPayload().html).not.toContain('Note from our team')
+  })
+
+  // The message box in the admin form starts empty, so a refusal can go out
+  // without one. The email must not then send the customer to a note that is
+  // not there.
+  it('only point the customer at "the note from our team below" when there is one', async () => {
+    const refused = { orderId: 'order_12345678', resolution: 'no_action', refundAmount: 0, orderTotal: 34.98 }
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, adminNote: 'The order was delivered 45 days ago.' })
+    expect(lastPayload().html).toContain('Please see the note from our team below for details.')
+    expect(lastPayload().html).toContain('The order was delivered 45 days ago.')
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, adminNote: null })
+    expect(lastPayload().html).not.toMatch(/note from our team/i)
+    expect(lastPayload().html).toContain('please contact us using the link below')
+    expect(lastPayload().html).toContain('https://pawllpet.com/contact')
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, resolution: 'other', adminNote: null })
+    expect(lastPayload().html).not.toMatch(/note from our team/i)
+    expect(lastPayload().html).toContain('please contact us using the link below')
   })
 })
 

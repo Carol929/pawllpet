@@ -1,7 +1,7 @@
 /**
- * The "Stock" choice on the admin cancellation form: what the admin picks, what
- * is sent to the API as a result, and that the note the API writes about stock
- * is shown once the order is cancelled.
+ * The admin cancellation form: the "Stock" choice and what it sends, what the
+ * form says about the refund, and the message to the customer — which starts
+ * empty and is kept apart from the order's internal note.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,7 +29,7 @@ const order = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const STOCK_NOTE = 'Sorry about that!\nStock put back: 2 × Wool Cat/Dog Balls - Single Ball.'
+const STOCK_NOTE = 'Message to the customer: Sorry about that!\nStock put back: 2 × Wool Cat/Dog Balls - Single Ball.'
 
 function serve(listed: ReturnType<typeof order>) {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
@@ -124,5 +124,64 @@ describe('admin cancellation form — stock', () => {
     await user.click(await screen.findByRole('button', { name: /Open order #ABCD1234/ }))
 
     expect(screen.getByDisplayValue('Decide automatically')).toBeInTheDocument()
+  })
+})
+
+describe('admin cancellation form — what it says about the refund', () => {
+  it('says that confirming sends the refund, and not to refund again in Stripe', async () => {
+    serve(order())
+    const user = userEvent.setup()
+    await openCancelForm(user)
+
+    expect(screen.getByText(/Confirming sends this amount back to the customer through Stripe/)).toBeInTheDocument()
+    expect(screen.getByText(/do not refund it again in the\s+Stripe Dashboard/)).toBeInTheDocument()
+    expect(screen.getByText(/Enter 0 to cancel without refunding/)).toBeInTheDocument()
+    // the old text told the admin the opposite of what the API does
+    expect(screen.queryByText(/must be issued manually/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/record-keeping/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('admin cancellation form — the message to the customer', () => {
+  const INTERNAL = 'Oversold: "Wool Cat/Dog Balls - Single Ball" ×2 — insufficient stock at payment, needs manual restock/refund.'
+  const messageBox = () => screen.getByPlaceholderText('Appears in the cancellation email as a note from our team') as HTMLTextAreaElement
+
+  it('starts empty even when the order carries an internal note', async () => {
+    serve(order({ adminNote: INTERNAL }))
+    const user = userEvent.setup()
+    await openCancelForm(user)
+
+    expect(messageBox().value).toBe('')
+    expect(screen.getByText('Message to the customer (optional)')).toBeInTheDocument()
+    expect(screen.queryByText(/Admin note \(sent to customer\)/)).not.toBeInTheDocument()
+  })
+
+  it('sends nothing for the customer unless the admin types it', async () => {
+    serve(order({ adminNote: INTERNAL }))
+    const user = userEvent.setup()
+    await openCancelForm(user)
+    await confirm(user)
+
+    await waitFor(() => expect(sentToApi().status).toBe('cancelled'))
+    expect(sentToApi().adminNote).toBe('')
+  })
+
+  it('sends exactly what the admin typed', async () => {
+    serve(order({ adminNote: INTERNAL }))
+    const user = userEvent.setup()
+    await openCancelForm(user)
+    await user.type(messageBox(), 'We ran out — refunded in full.')
+    await confirm(user)
+
+    await waitFor(() => expect(sentToApi().adminNote).toBe('We ran out — refunded in full.'))
+  })
+
+  it('still shows the internal note to the admin, on an order that is not cancelled', async () => {
+    serve(order({ adminNote: INTERNAL }))
+    const user = userEvent.setup()
+    await openCancelForm(user)
+
+    expect(screen.getByText('Internal note')).toBeInTheDocument()
+    expect(screen.getByText(INTERNAL)).toBeInTheDocument()
   })
 })

@@ -599,7 +599,7 @@ export async function sendAdminCancellationRequestEmail(payload: {
           </div>
 
           <p style="margin: 20px 0 0; font-size: 12px; color: #888; text-align: center;">
-            Refund (if any) must be issued manually in the Stripe Dashboard, then recorded in admin.
+            Confirming the cancellation in the admin sends the refund (if any) through Stripe. Do not refund it again in the Stripe Dashboard.
           </p>
         </div>
       </div>
@@ -627,6 +627,12 @@ export async function sendOrderCancellationResultEmail(
   const shopUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
   const shortId = payload.orderId.slice(-8).toUpperCase()
 
+  // The message from the team is optional in the admin form, so only point at
+  // "the note below" when there is one; otherwise send them to the contact link.
+  const whereToLook = payload.adminNote
+    ? 'Please see the note from our team below for details.'
+    : 'If you have any questions about this, please contact us using the link below.'
+
   const resolutionMap: Record<string, { title: string; body: string }> = {
     full_refund: {
       title: 'Order Cancelled - Full Refund Issued',
@@ -642,11 +648,11 @@ export async function sendOrderCancellationResultEmail(
     },
     no_action: {
       title: 'Cancellation Request Reviewed',
-      body: `After review, we are unable to process a refund or replacement for this order. Please see the note from our team below for details.`,
+      body: `After review, we are unable to process a refund or replacement for this order. ${whereToLook}`,
     },
     other: {
       title: 'Cancellation Request Processed',
-      body: `Your cancellation request has been reviewed. ${payload.refundAmount > 0 ? `A refund of <strong>$${payload.refundAmount.toFixed(2)}</strong> has been issued — please allow <strong>5-10 business days</strong> to appear on your card.` : 'Please see the note from our team below for details.'}`,
+      body: `Your cancellation request has been reviewed. ${payload.refundAmount > 0 ? `A refund of <strong>$${payload.refundAmount.toFixed(2)}</strong> has been issued — please allow <strong>5-10 business days</strong> to appear on your card.` : whereToLook}`,
     },
   }
 

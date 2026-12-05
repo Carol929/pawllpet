@@ -38,6 +38,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'Order not found' }, { status: 404 })
   }
 
+  // The checkout "cancel" page calls this as it loads, and it can load again
+  // from browser history after the order was paid. From there the call only
+  // ever means "drop the unpaid checkout" — it must never turn into a request
+  // to cancel a paid order. Report where the order stands and change nothing.
+  if (body?.onlyIfPending === true && order.status !== 'pending') {
+    return NextResponse.json({ status: order.status })
+  }
+
   if (order.status === 'cancelled' || order.status === 'cancellation_requested') {
     return NextResponse.json({ error: `Order is already ${order.status.replace('_', ' ')}` }, { status: 400 })
   }
