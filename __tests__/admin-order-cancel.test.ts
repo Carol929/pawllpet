@@ -188,12 +188,12 @@ describe('cancelling a paid order that has not shipped', () => {
     expect(store.products).toEqual({ prod_bed: 10 })
     expect(store.order?.status).toBe('cancelled')
     expect(store.order?.cancelledAt).toBeInstanceOf(Date)
-    expect(stripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_1', amount: 9496 })
+    expect(stripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_1', amount: 9496 }, { idempotencyKey: 'order-refund-order_1' })
 
     const body = await res.json()
     expect(body.status).toBe('cancelled')
     expect(body.adminNote).toBe(
-      'Sorry about that!\n' +
+      'Message to the customer: Sorry about that!\n' +
         'Stock put back: 2 × Wool Cat/Dog Balls - Single Ball; 1 × Calming Cat & Dog Bed; ' +
         '1 × Fashion Dog Collar - Sunrise Medium; 1 × Fashion Dog Leash - Sunrise Medium.',
     )
@@ -317,7 +317,7 @@ describe('cancelling an order whose stock must not come back by itself', () => {
     expect(res.status).toBe(200)
     expectStockUntouched()
     expect(stripe.refunds.create).not.toHaveBeenCalled()
-    expect(storedNote()).toBe('Sorry about that!')
+    expect(storedNote()).toBe('Message to the customer: Sorry about that!')
   })
 
   it.each<[string, Row]>([
@@ -342,7 +342,7 @@ describe('cancelling an order whose stock must not come back by itself', () => {
     const res = await cancel({ resolution: 'partial_50', refundAmount: 47.48 })
     expect(res.status).toBe(200)
     expectStockUntouched()
-    expect(stripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_1', amount: 4748 })
+    expect(stripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_1', amount: 4748 }, { idempotencyKey: 'order-refund-order_1' })
     expect(storedNote()).toContain('Stock NOT put back automatically: partial refund.')
   })
 
@@ -408,7 +408,7 @@ describe('when the admin says where the goods are', () => {
     const res = await cancel({ restock: true })
     expect(res.status).toBe(200)
     expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
-    expect(storedNote()).toBe('Sorry about that!')
+    expect(storedNote()).toBe('Message to the customer: Sorry about that!')
   })
 
   it('rejects anything but true or false before doing anything', async () => {
@@ -458,6 +458,115 @@ describe('a line that cannot be matched to a stock row', () => {
     expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
     expect(store.products).toEqual(BEDS_AFTER_PAYMENT)
     expect(storedNote()).toContain('Stock NOT put back automatically: the items could not be looked up.')
+  })
+})
+
+// ───────────────────────── what the customer is told, what stays internal ─────────────────────────
+
+describe('the message to the customer and the internal note', () => {
+  const oversold = paymentStockNote.oversold('Wool Cat/Dog Balls - Single Ball', 2)
+  const labelFailed = 'Shippo label purchase failed: timeout'
+
+  it('emails only what was written in this request, never the note already on the order', async () => {
+    store.order = paidOrder({ adminNote: labelFailed })
+    await cancel({ adminNote: 'Refunded in full — sorry for the wait.' })
+    expect(emailedNote()).toBe('Refunded in full — sorry for the wait.')
+  })
+
+  it('emails no note at all when the request carries none, instead of falling back to the internal one', async () => {
+    store.order = paidOrder({ adminNote: oversold })
+    // No adminNote field in the request at all.
+    const res = await patch({ status: 'cancelled', resolution: 'full_refund', refundAmount: 94.96, cancellationReason: 'Out of stock' })
+    expect(res.status).toBe(200)
+    expect(email.sendOrderCancellationResultEmail).toHaveBeenCalledTimes(1)
+    expect(emailedNote()).toBeNull()
+  })
+
+  it('emails no note when the box was left empty', async () => {
+    store.order = paidOrder({ adminNote: labelFailed })
+    await cancel({ adminNote: '   ' })
+    expect(emailedNote()).toBeNull()
+  })
+
+  it('keeps the internal note on the order, adding what the customer was told and the stock line', async () => {
+    store.order = paidOrder({ adminNote: labelFailed })
+    await cancel({ adminNote: 'Refunded in full — sorry for the wait.' })
+    expect(storedNote()).toBe(
+      `${labelFailed}\n` +
+        'Message to the customer: Refunded in full — sorry for the wait.\n' +
+        'Stock put back: 2 × Wool Cat/Dog Balls - Single Ball; 1 × Calming Cat & Dog Bed; ' +
+        '1 × Fashion Dog Collar - Sunrise Medium; 1 × Fashion Dog Leash - Sunrise Medium.',
+    )
+  })
+
+  it('does not clear the internal note because nothing was written for the customer', async () => {
+    store.order = paidOrder({ adminNote: oversold })
+    await cancel({ adminNote: '' })
+    expect(storedNote()?.startsWith(`${oversold}\nStock NOT put back automatically`)).toBe(true)
+    expect(storedNote()).not.toContain('Message to the customer')
+  })
+
+  it('does not overwrite the internal note when an already cancelled order is saved again', async () => {
+    await cancel({ adminNote: 'First message.' })
+    const afterCancel = storedNote()
+    const again = await cancel({ adminNote: 'Something else entirely.' })
+    expect(again.status).toBe(200)
+    expect(storedNote()).toBe(afterCancel)
+    expect(email.sendOrderCancellationResultEmail).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a note that is not text, before any money moves', async () => {
+    const res = await cancel({ adminNote: { html: '<b>hi</b>' } })
+    expect(res.status).toBe(400)
+    expect(stripe.refunds.create).not.toHaveBeenCalled()
+    expect(store.order?.status).toBe('paid')
+  })
+})
+
+// ───────────────────────── refunding through Stripe ─────────────────────────
+
+describe('the Stripe refund', () => {
+  it('is keyed on the order, so a second request for the same order cannot refund twice', async () => {
+    const beforeEither = structuredClone(store.order)
+    await cancel({ resolution: 'partial_50', refundAmount: 47.48 })
+    db.order.findUnique.mockResolvedValueOnce(beforeEither)
+    await cancel({ resolution: 'other', refundAmount: 20 })
+
+    const keys = stripe.refunds.create.mock.calls.map(([, options]) => options?.idempotencyKey)
+    expect(keys).toEqual(['order-refund-order_1', 'order-refund-order_1'])
+  })
+
+  it('does not put the amount in the key: one refund per order, whatever the amount', async () => {
+    await cancel({ resolution: 'other', refundAmount: 12.34 })
+    expect(stripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_1', amount: 1234 }, { idempotencyKey: 'order-refund-order_1' })
+  })
+
+  it('makes no refund call when the amount is 0', async () => {
+    const res = await cancel({ resolution: 'other', refundAmount: 0 })
+    expect(res.status).toBe(200)
+    expect(stripe.refunds.create).not.toHaveBeenCalled()
+  })
+
+  it('says so, and changes nothing, when Stripe refuses the key because the amount differs', async () => {
+    stripe.refunds.create.mockRejectedValueOnce(Object.assign(new Error('Keys for idempotent requests can only be used with the same parameters'), { type: 'StripeIdempotencyError' }))
+
+    const res = await cancel({ resolution: 'other', refundAmount: 20 })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('already asked to refund this order with a different amount')
+    expect(store.order?.status).toBe('paid')
+    expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
+    expect(email.sendOrderCancellationResultEmail).not.toHaveBeenCalled()
+  })
+
+  it('warns that a retry can return the same failure, and gives the way out', async () => {
+    stripe.refunds.create.mockRejectedValueOnce(new Error('api_connection_error'))
+
+    const res = await cancel()
+    expect(res.status).toBe(502)
+    const { error } = await res.json()
+    expect(error).toContain('The order was not modified')
+    expect(error).toContain('up to 24 hours')
+    expect(error).toContain('refund amount of 0')
   })
 })
 
@@ -551,5 +660,49 @@ describe('POST /api/orders/[id]/cancel (customer)', () => {
     expect(await res.json()).toEqual({ status: 'cancellation_requested' })
     expect(store.variants).toEqual(STOCK_AFTER_PAYMENT)
     expect(store.products).toEqual(BEDS_AFTER_PAYMENT)
+  })
+})
+
+// ───────────────────────── the checkout "cancel" page ─────────────────────────
+
+describe('POST /api/orders/[id]/cancel with onlyIfPending (the checkout cancel page)', () => {
+  // What app/checkout/cancel/page.tsx sends as it loads.
+  const abandonCheckout = () =>
+    customerCancel(
+      new NextRequest('http://localhost/api/orders/order_1/cancel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reason: 'Checkout cancelled by customer', onlyIfPending: true }),
+      }),
+      { params: Promise.resolve({ id: 'order_1' }) },
+    )
+
+  it('cancels the unpaid order and expires its Stripe session', async () => {
+    store.order = paidOrder({ status: 'pending' })
+    const res = await abandonCheckout()
+    expect(await res.json()).toEqual({ status: 'cancelled' })
+    expect(store.order?.status).toBe('cancelled')
+    expect(store.order?.cancellationReason).toBe('Checkout cancelled by customer')
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_1')
+  })
+
+  it.each(['paid', 'processing', 'shipped', 'delivered'])(
+    'leaves a %s order alone: reloading that page must not ask to cancel an order that went through',
+    async (status) => {
+      store.order = paidOrder({ status })
+      const res = await abandonCheckout()
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ status })
+      expect(store.order?.status).toBe(status)
+      expect(store.order?.cancellationReason).toBeNull()
+      expect(email.sendAdminCancellationRequestEmail).not.toHaveBeenCalled()
+    },
+  )
+
+  it('reports an order that is already cancelled as cancelled', async () => {
+    store.order = paidOrder({ status: 'cancelled' })
+    const res = await abandonCheckout()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ status: 'cancelled' })
   })
 })

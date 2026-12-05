@@ -8,8 +8,8 @@ import { sendOrderShippedEmail, sendOrderCancellationResultEmail } from '@/lib/e
 import { getStripe } from '@/lib/stripe'
 import {
   applyRestock,
+  cancellationNote,
   decideRestock,
-  joinNotes,
   planRestock,
   restockNote,
   type RestockStep,
@@ -17,6 +17,14 @@ import {
 } from '@/lib/order-restock'
 
 const orderWithItemsAndUser = { items: true, user: { select: { fullName: true, email: true } } } as const
+
+const refundIdempotencyKey = (orderId: string) => `order-refund-${orderId}`
+
+/** Stripe refusing a reused idempotency key: other parameters, or the first request still in flight. */
+function isIdempotencyConflict(err: unknown): boolean {
+  const e = err as { type?: string; rawType?: string; code?: string } | null
+  return e?.type === 'StripeIdempotencyError' || e?.rawType === 'idempotency_error' || e?.code === 'idempotency_key_in_use'
+}
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
@@ -86,7 +94,17 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
 
   // Cancellation handling: when admin finalizes a cancellation, capture resolution + refund + send user email
   let shouldSendCancellationEmail = false
+  // What the admin wrote for the customer's cancellation email, if anything. It
+  // arrives under the field's historical name, adminNote, but it is NOT the
+  // order's internal note: that one (payment-time warnings, the stock line) is
+  // never sent, and nothing from it is used when this field is missing.
+  let messageToCustomer: string | null = null
   if (allowed.status === 'cancelled') {
+    if (data.adminNote !== undefined && data.adminNote !== null && typeof data.adminNote !== 'string') {
+      return NextResponse.json({ error: 'Invalid note' }, { status: 400 })
+    }
+    messageToCustomer = typeof data.adminNote === 'string' ? data.adminNote.trim() || null : null
+
     if (data.resolution !== undefined) {
       if (!validResolutions.includes(data.resolution)) {
         return NextResponse.json({ error: 'Invalid resolution' }, { status: 400 })
@@ -119,10 +137,6 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       allowed.refundAmount = +(existing.total * 0.5).toFixed(2)
     } else if (data.resolution === 'reship' || data.resolution === 'no_action') {
       allowed.refundAmount = 0
-    }
-
-    if (data.adminNote !== undefined) {
-      allowed.adminNote = (data.adminNote as string).trim() || null
     }
 
     if (existing.status !== 'cancelled') {
@@ -175,25 +189,29 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       if (!pi) {
         return NextResponse.json({ error: 'Cannot refund: no payment found for this order. Refund manually in Stripe.' }, { status: 422 })
       }
-      await getStripe().refunds.create({
-        payment_intent: pi,
-        amount: Math.round(refundAmt * 100),
-      })
+      // The idempotency key is the order alone, not the amount: an order gets
+      // one refund from here, ever (one with a recorded refund is refused
+      // above). So a double click, a second tab or a retry after a failed save
+      // is answered by Stripe with the refund it already made instead of a
+      // second one. The other side of that, for the 24 hours Stripe keeps the
+      // key: it also repeats a failure, and it rejects a different amount.
+      await getStripe().refunds.create(
+        { payment_intent: pi, amount: Math.round(refundAmt * 100) },
+        { idempotencyKey: refundIdempotencyKey(params.id) },
+      )
       refundIssued = true
       console.log(`[Admin Orders] Refunded $${refundAmt.toFixed(2)} for order ${params.id}`)
     } catch (err) {
       console.error(`[Admin Orders] Stripe refund FAILED for order ${params.id}:`, err)
-      return NextResponse.json({ error: 'Stripe refund failed. The order was not modified. Please retry or refund in the Stripe dashboard.' }, { status: 502 })
+      if (isIdempotencyConflict(err)) {
+        return NextResponse.json({ error: 'Stripe was already asked to refund this order with a different amount, or that request is still running, so no second refund was made and the order was not modified. Check the payment in Stripe before trying again.' }, { status: 409 })
+      }
+      return NextResponse.json({ error: 'Stripe refund failed. The order was not modified. Trying again from here can return the same answer for up to 24 hours; if it does, refund in the Stripe dashboard and then cancel the order here with a refund amount of 0.' }, { status: 502 })
     }
   }
 
-  // What the customer is told in the cancellation email: the admin's own note.
-  // The stock line added to the stored note below is for the admin only.
-  let customerNote: string | null = null
   let order
   if (isNewCancellation) {
-    const { adminNote: typedNote, ...transition } = allowed
-    customerNote = typedNote !== undefined ? (typedNote as string | null) : existing.adminNote
     const refundWarning = refundIssued && refundAmt ? ` This request already sent a $${refundAmt.toFixed(2)} refund to Stripe — check the payment there before trying again.` : ''
     // Claim the move into "cancelled" with one conditional write, and put the
     // stock back in the same transaction: of two requests for the same order
@@ -210,14 +228,16 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       order = await prisma.$transaction(async (tx) => {
         const claim = await tx.order.updateMany({
           where: { id: params.id, status: stillCancellable },
-          data: transition,
+          data: allowed,
         })
         if (claim.count === 0) return null
 
         const outcome = verdict.action === 'restock' ? await applyRestock(restockSteps, tx) : null
+        // The internal note keeps what was on it and gains a copy of what the
+        // customer is told plus the stock line; it is never cleared here.
         return tx.order.update({
           where: { id: params.id },
-          data: { adminNote: joinNotes(customerNote, restockNote(verdict, existing.items, outcome)) },
+          data: { adminNote: cancellationNote(existing.adminNote, messageToCustomer, restockNote(verdict, existing.items, outcome)) },
           include: orderWithItemsAndUser,
         })
       })
@@ -258,7 +278,8 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         orderId: order.id,
         resolution: order.resolution,
         refundAmount: order.refundAmount ?? 0,
-        adminNote: customerNote,
+        // Only what was written for the customer in this request — never the stored internal note.
+        adminNote: messageToCustomer,
         orderTotal: order.total,
       })
       console.log(`[Admin Orders] Cancellation result email sent for order ${order.id} (resolution: ${order.resolution})`)

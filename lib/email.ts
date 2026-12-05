@@ -599,7 +599,7 @@ export async function sendAdminCancellationRequestEmail(payload: {
           </div>
 
           <p style="margin: 20px 0 0; font-size: 12px; color: #888; text-align: center;">
-            Refund (if any) must be issued manually in the Stripe Dashboard, then recorded in admin.
+            Confirming the cancellation in the admin sends the refund (if any) through Stripe. Do not refund it again in the Stripe Dashboard.
           </p>
         </div>
       </div>
