@@ -131,10 +131,12 @@ describe('getProducts', () => {
     expect(ratings(products)).toEqual({ prod_a: 0, prod_b: 0, prod_c: 0, prod_d: 0 })
   })
 
-  it('leaves the other sort orders to the database, with paging', async () => {
-    await getProducts({ sortBy: 'price_asc', page: 2, pageSize: 2 })
+  // Price is not one of them: like the rating, the price shoppers see is not a
+  // column the database can sort on (see product-price-listing.test.ts).
+  it('leaves the sort orders it can to the database, with paging', async () => {
+    await getProducts({ sortBy: 'name', page: 2, pageSize: 2 })
     expect(db.product.findMany.mock.calls[0][0]).toMatchObject({
-      orderBy: { price: 'asc' },
+      orderBy: { name: 'asc' },
       take: 2,
       skip: 2,
     })
