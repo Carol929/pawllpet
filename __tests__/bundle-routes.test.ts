@@ -40,6 +40,7 @@ vi.mock('@/lib/email', () => ({
 // Import AFTER mocking
 import { POST as checkoutPOST } from '@/app/api/checkout/route'
 import { POST as webhookPOST } from '@/app/api/webhook/stripe/route'
+import { hadStockTroubleAtPayment } from '@/lib/order-restock'
 
 const SET_SLUG = 'fashion-collar-leash-set'
 const SET_NAME = 'Fashion Collar + Leash Set'
@@ -269,6 +270,8 @@ describe('Stripe webhook: a paid order with a set', () => {
     await paidOrder([setLine])
     expect(adminNote()).toContain('Oversold')
     expect(adminNote()).toContain('Fashion Dog Leash - Sunrise Medium')
+    // ...in words a later cancellation recognises, so it will not "put back" this set
+    expect(hadStockTroubleAtPayment(adminNote())).toBe(true)
   })
 
   it('flags the order, and adjusts nothing, when the set cannot be matched to its components', async () => {
@@ -277,6 +280,7 @@ describe('Stripe webhook: a paid order with a set', () => {
     expect(txUpdateMany).not.toHaveBeenCalled()
     expect(db.productVariant.updateMany).not.toHaveBeenCalled()
     expect(adminNote()).toContain('could not be matched to its component products')
+    expect(hadStockTroubleAtPayment(adminNote())).toBe(true)
   })
 
   it('still finds the components when the set’s variant rows were recreated after checkout', async () => {
@@ -304,5 +308,31 @@ describe('Stripe webhook: a paid order without a set', () => {
     })
     expect(db.$transaction).not.toHaveBeenCalled()
     expect(db.productVariant.findMany).not.toHaveBeenCalled()
+    expect(adminNote()).toBeUndefined()
+  })
+
+  // The three ways a line can fail to come off the shelf. Each must leave a
+  // note that cancelling the order later recognises (lib/order-restock.ts):
+  // otherwise the cancellation would add back stock that was never taken.
+  it('flags the order when the variant ran out between checkout and payment', async () => {
+    db.productVariant.updateMany.mockResolvedValue({ count: 0 })
+    await paidOrder([woolLine])
+    expect(adminNote()).toContain('Oversold: "Wool Cat/Dog Balls - Single Ball" ×1')
+    expect(hadStockTroubleAtPayment(adminNote())).toBe(true)
+  })
+
+  it('flags the order when the stock write itself fails, and still confirms the payment', async () => {
+    db.productVariant.updateMany.mockRejectedValueOnce(new Error('connection lost'))
+    const res = await paidOrder([woolLine])
+    expect(res.status).toBe(200)
+    expect(adminNote()).toContain('Stock for "Wool Cat/Dog Balls - Single Ball" ×1 could not be updated at payment')
+    expect(hadStockTroubleAtPayment(adminNote())).toBe(true)
+  })
+
+  it('flags the order when it could not be checked for sets', async () => {
+    db.product.findMany.mockRejectedValueOnce(new Error('connection lost'))
+    await paidOrder([woolLine])
+    expect(adminNote()).toContain('Could not check whether this order contains a set')
+    expect(hadStockTroubleAtPayment(adminNote())).toBe(true)
   })
 })

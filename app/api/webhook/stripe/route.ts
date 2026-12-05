@@ -15,6 +15,7 @@ import {
 } from '@/lib/email'
 import { getCarrierTrackingUrl, purchaseLabel } from '@/lib/shipping'
 import { destockComponents, resolveBundleOrderItems } from '@/lib/bundle-stock'
+import { paymentStockNote } from '@/lib/order-restock'
 import type { ComponentRow } from '@/lib/bundles'
 import type Stripe from 'stripe'
 
@@ -69,6 +70,8 @@ export async function POST(request: NextRequest) {
       }
 
       // We now exclusively own fulfillment for this order.
+      // Stock notes are worded by paymentStockNote: cancelling the order later
+      // reads them back to tell whether everything really came off the shelf.
       const adminNotes: string[] = []
 
       // Retrieve full session with expanded discount details (so we can read promo code name)
@@ -111,7 +114,7 @@ export async function POST(request: NextRequest) {
         setLines = await resolveBundleOrderItems(order.items)
       } catch (err) {
         console.error(`[Stripe Webhook] FAILED to work out which lines of order ${orderId} are sets:`, err)
-        adminNotes.push('Could not check whether this order contains a set — verify the stock of its items by hand.')
+        adminNotes.push(paymentStockNote.setsUnchecked())
       }
 
       for (const item of order.items) {
@@ -120,7 +123,7 @@ export async function POST(request: NextRequest) {
             const components = setLines.get(item.id) ?? null
             if (!components) {
               console.error(`[Stripe Webhook] Set "${item.name}" in order ${orderId} cannot be matched to its component products — stock NOT adjusted`)
-              adminNotes.push(`Set "${item.name}" ×${item.quantity} could not be matched to its component products — stock NOT adjusted, fix by hand.`)
+              adminNotes.push(paymentStockNote.setUnmatched(item.name, item.quantity))
               continue
             }
             const parts = components.map(c => c.label).join(' + ')
@@ -128,7 +131,7 @@ export async function POST(request: NextRequest) {
               console.log(`[Stripe Webhook] Decremented stock for set "${item.name}" components (${parts}) by ${item.quantity}`)
             } else {
               console.error(`[Stripe Webhook] OVERSOLD: not enough component stock (${parts}) to fulfill ${item.quantity}× "${item.name}" for order ${orderId}`)
-              adminNotes.push(`Oversold: "${item.name}" ×${item.quantity} — a component (${parts}) had insufficient stock at payment, needs manual restock/refund.`)
+              adminNotes.push(paymentStockNote.componentOversold(item.name, item.quantity, parts))
             }
             continue
           }
@@ -148,13 +151,16 @@ export async function POST(request: NextRequest) {
           if (result.count === 0) {
             const ref = item.variantId ? `variant ${item.variantId}` : `product ${item.productId}`
             console.error(`[Stripe Webhook] OVERSOLD: not enough stock to fulfill ${item.quantity}× "${item.name}" (${ref}) for order ${orderId}`)
-            adminNotes.push(`Oversold: "${item.name}" ×${item.quantity} — insufficient stock at payment, needs manual restock/refund.`)
+            adminNotes.push(paymentStockNote.oversold(item.name, item.quantity))
           } else {
             console.log(`[Stripe Webhook] Decremented stock for ${item.variantId || item.productId} by ${item.quantity}`)
           }
         } catch (err) {
           console.error(`[Stripe Webhook] FAILED to decrement stock for ${item.variantId || item.productId}:`, err)
-          // Don't throw — payment is already confirmed. Log for manual review.
+          // Don't throw — payment is already confirmed. Flag it on the order: the
+          // note is also what stops a later cancellation from "putting back"
+          // stock that never came off (lib/order-restock.ts).
+          adminNotes.push(paymentStockNote.updateFailed(item.name, item.quantity))
         }
       }
 

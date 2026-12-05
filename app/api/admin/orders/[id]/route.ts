@@ -6,6 +6,17 @@ import { prisma } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-auth'
 import { sendOrderShippedEmail, sendOrderCancellationResultEmail } from '@/lib/email'
 import { getStripe } from '@/lib/stripe'
+import {
+  applyRestock,
+  decideRestock,
+  joinNotes,
+  planRestock,
+  restockNote,
+  type RestockStep,
+  type RestockVerdict,
+} from '@/lib/order-restock'
+
+const orderWithItemsAndUser = { items: true, user: { select: { fullName: true, email: true } } } as const
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
@@ -40,10 +51,10 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
   const existing = await prisma.order.findUnique({
     where: { id: params.id },
     select: {
-      trackingNumber: true, status: true, total: true, deliveredAt: true,
-      cancellationReason: true, stripeSessionId: true, refundAmount: true,
+      trackingNumber: true, status: true, total: true, deliveredAt: true, shippedAt: true,
+      cancellationReason: true, cancelledAt: true, stripeSessionId: true, refundAmount: true, adminNote: true,
       user: { select: { fullName: true, email: true } },
-      items: { select: { name: true, quantity: true } },
+      items: { select: { id: true, productId: true, variantId: true, name: true, quantity: true } },
     },
   })
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -60,6 +71,14 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
   }
 
+  // Stamp the first move into shipped, however it happens (the status select or
+  // a new tracking number). A customer's cancellation request later overwrites
+  // the status, so this timestamp is what still says the goods have left — the
+  // restock decision on cancellation depends on it (lib/order-restock.ts).
+  if (allowed.status === 'shipped' && existing.status !== 'shipped' && !existing.shippedAt) {
+    allowed.shippedAt = new Date()
+  }
+
   // Auto-set deliveredAt when transitioning to delivered (for the 30-day cancel window)
   if (allowed.status === 'delivered' && existing.status !== 'delivered' && !existing.deliveredAt) {
     allowed.deliveredAt = new Date()
@@ -73,6 +92,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         return NextResponse.json({ error: 'Invalid resolution' }, { status: 400 })
       }
       allowed.resolution = data.resolution
+    }
+
+    // Optional: the admin's own call on whether the items go back in stock.
+    if (data.restock !== undefined && typeof data.restock !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid restock value' }, { status: 400 })
     }
 
     // A reason is mandatory for any cancellation. Use existing user reason, or admin-provided one.
@@ -107,13 +131,37 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
   }
 
+  const refundAmt = typeof allowed.refundAmount === 'number' ? allowed.refundAmount : undefined
+  const isNewCancellation = allowed.status === 'cancelled' && existing.status !== 'cancelled'
+  const wasPaid = !['pending', 'cancelled'].includes(existing.status)
+
+  // Stock came off when the order was paid; cancelling is where it can go back
+  // (rules in lib/order-restock.ts). Decide that, and look up where each line
+  // goes back to, before any money moves: once the refund below is out, the
+  // order has to end up cancelled whatever the stock lookup does.
+  let verdict: RestockVerdict = { action: 'none' }
+  let restockSteps: RestockStep[] = []
+  if (isNewCancellation) {
+    verdict = decideRestock(existing, {
+      resolution: typeof allowed.resolution === 'string' ? allowed.resolution : undefined,
+      refundAmount: refundAmt,
+      restock: typeof data.restock === 'boolean' ? data.restock : undefined,
+    })
+    if (verdict.action === 'restock') {
+      try {
+        restockSteps = await planRestock(existing.items)
+      } catch (err) {
+        console.error(`[Admin Orders] Could not look up the items of order ${params.id} to restock them:`, err)
+        verdict = { action: 'keep', reason: 'lookup_failed' }
+      }
+    }
+  }
+
   // Issue the actual Stripe refund BEFORE writing the DB / emailing the customer.
   // Previously the order was marked refunded and the customer was emailed "we've
   // issued a refund" while no money ever moved. Only refund on the transition
   // into cancelled, only if the order was actually paid, and only once.
-  const refundAmt = typeof allowed.refundAmount === 'number' ? allowed.refundAmount : undefined
-  const isNewCancellation = allowed.status === 'cancelled' && existing.status !== 'cancelled'
-  const wasPaid = !['pending', 'cancelled'].includes(existing.status)
+  let refundIssued = false
   if (isNewCancellation && wasPaid && refundAmt && refundAmt > 0) {
     if (!existing.stripeSessionId) {
       return NextResponse.json({ error: 'Cannot refund: no Stripe session on this order. Refund manually in the Stripe dashboard.' }, { status: 422 })
@@ -131,6 +179,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         payment_intent: pi,
         amount: Math.round(refundAmt * 100),
       })
+      refundIssued = true
       console.log(`[Admin Orders] Refunded $${refundAmt.toFixed(2)} for order ${params.id}`)
     } catch (err) {
       console.error(`[Admin Orders] Stripe refund FAILED for order ${params.id}:`, err)
@@ -138,11 +187,57 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
   }
 
-  const order = await prisma.order.update({
-    where: { id: params.id },
-    data: allowed,
-    include: { items: true, user: { select: { fullName: true, email: true } } },
-  })
+  // What the customer is told in the cancellation email: the admin's own note.
+  // The stock line added to the stored note below is for the admin only.
+  let customerNote: string | null = null
+  let order
+  if (isNewCancellation) {
+    const { adminNote: typedNote, ...transition } = allowed
+    customerNote = typedNote !== undefined ? (typedNote as string | null) : existing.adminNote
+    const refundWarning = refundIssued && refundAmt ? ` This request already sent a $${refundAmt.toFixed(2)} refund to Stripe — check the payment there before trying again.` : ''
+    // Claim the move into "cancelled" with one conditional write, and put the
+    // stock back in the same transaction: of two requests for the same order
+    // only one gets past the claim, so the items go back exactly once.
+    //
+    // For a paid order the condition is "not cancelled yet" rather than "still
+    // in the status we read": a harmless change in between (the payment webhook
+    // finishing, a customer's cancellation request) must not strand an order
+    // whose refund has already gone out. An unpaid order has to still be unpaid:
+    // if it was paid in the meantime, cancelling it on the strength of the old
+    // read would skip both the refund and the restock.
+    const stillCancellable = wasPaid ? { not: 'cancelled' } : 'pending'
+    try {
+      order = await prisma.$transaction(async (tx) => {
+        const claim = await tx.order.updateMany({
+          where: { id: params.id, status: stillCancellable },
+          data: transition,
+        })
+        if (claim.count === 0) return null
+
+        const outcome = verdict.action === 'restock' ? await applyRestock(restockSteps, tx) : null
+        return tx.order.update({
+          where: { id: params.id },
+          data: { adminNote: joinNotes(customerNote, restockNote(verdict, existing.items, outcome)) },
+          include: orderWithItemsAndUser,
+        })
+      })
+    } catch (err) {
+      console.error(`[Admin Orders] Could not save the cancellation of order ${params.id}:`, err)
+      return NextResponse.json({ error: `The order could not be updated and is not cancelled.${refundWarning}` }, { status: 500 })
+    }
+    if (!order) {
+      return NextResponse.json({ error: `This order was changed by another request while this one was running and was left as that request set it. Reload it to see where it stands.${refundWarning}` }, { status: 409 })
+    }
+    if (verdict.action !== 'none') {
+      console.log(`[Admin Orders] Order ${params.id} cancelled; stock: ${verdict.action === 'restock' ? 'put back' : `left as it is (${verdict.reason})`}`)
+    }
+  } else {
+    order = await prisma.order.update({
+      where: { id: params.id },
+      data: allowed,
+      include: orderWithItemsAndUser,
+    })
+  }
 
   if (shouldSendShippedEmail && order.user?.email && order.trackingNumber) {
     try {
@@ -163,7 +258,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         orderId: order.id,
         resolution: order.resolution,
         refundAmount: order.refundAmount ?? 0,
-        adminNote: order.adminNote,
+        adminNote: customerNote,
         orderTotal: order.total,
       })
       console.log(`[Admin Orders] Cancellation result email sent for order ${order.id} (resolution: ${order.resolution})`)
