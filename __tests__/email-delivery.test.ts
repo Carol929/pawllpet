@@ -142,6 +142,26 @@ describe('cancellation emails', () => {
     await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...result, adminNote: null })
     expect(lastPayload().html).not.toContain('Note from our team')
   })
+
+  // The message box in the admin form starts empty, so a refusal can go out
+  // without one. The email must not then send the customer to a note that is
+  // not there.
+  it('only point the customer at "the note from our team below" when there is one', async () => {
+    const refused = { orderId: 'order_12345678', resolution: 'no_action', refundAmount: 0, orderTotal: 34.98 }
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, adminNote: 'The order was delivered 45 days ago.' })
+    expect(lastPayload().html).toContain('Please see the note from our team below for details.')
+    expect(lastPayload().html).toContain('The order was delivered 45 days ago.')
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, adminNote: null })
+    expect(lastPayload().html).not.toMatch(/note from our team/i)
+    expect(lastPayload().html).toContain('please contact us using the link below')
+    expect(lastPayload().html).toContain('https://pawllpet.com/contact')
+
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...refused, resolution: 'other', adminNote: null })
+    expect(lastPayload().html).not.toMatch(/note from our team/i)
+    expect(lastPayload().html).toContain('please contact us using the link below')
+  })
 })
 
 describe('a rejected send on a transactional email', () => {
