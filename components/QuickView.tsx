@@ -1,177 +1,91 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { X, Check, ShoppingCart, Star } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Product } from '@/lib/product-types'
+import { cardDetail, cardName, tidyDashes } from '@/lib/product-names'
+import { useVariantChoice } from '@/lib/use-variant-choice'
 import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import { useLocale } from '@/lib/i18n'
+import { VariantPicker, choosePrompt } from '@/components/VariantPicker'
 
 /**
- * Quick-view modal — lets a shopper inspect a product, pick a variant, and add
- * to cart without leaving the grid. Uses the Product data already in hand (no
- * extra fetch). Add-to-cart reuses the shared cart context; the server still
- * re-validates price/variant/stock at checkout.
+ * Pick a variant and add to the bag without leaving the grid. Lists only carry
+ * the first two photos, so the rest are fetched on open; the server still
+ * re-validates price, variant and stock at checkout.
  */
-export function QuickView({ product, onClose }: { product: Product; onClose: () => void }) {
+export function QuickView({ product: listed, onClose }: { product: Product; onClose: () => void }) {
   const { addItem } = useCart()
   const { user } = useAuth()
   const { locale } = useLocale()
   const router = useRouter()
   const zh = locale === 'zh'
+  const [images, setImages] = useState(listed.images?.length ? listed.images : [listed.image])
+  const [quantity, setQuantity] = useState(1)
 
-  const images = product.images?.length ? product.images : [product.image]
-  const hasVariants = !!product.variants && product.variants.length > 0
-  const [imgIdx, setImgIdx] = useState(0)
-  const [variantIdx, setVariantIdx] = useState<number | null>(null)
-  const [qty, setQty] = useState(1)
-  const [added, setAdded] = useState(false)
-
-  const panelRef = useRef<HTMLDivElement>(null)
-  const overlayMouseDown = useRef(false)
-  const price = hasVariants && variantIdx !== null ? product.variants![variantIdx].price : product.price
-  const onSale = !!product.compareAtPrice && product.compareAtPrice > price
-  // Availability mirrors the PDP: for variant products, check the selected
-  // variant's stock (or any in-stock variant before selection).
-  const inStock = hasVariants
-    ? (variantIdx !== null
-        ? (product.variants![variantIdx].stock ?? 0) > 0
-        : product.variants!.some((v) => (v.stock ?? 0) > 0))
-    : (product.stock === undefined || product.stock > 0)
-
-  // Lock body scroll, focus the panel, ESC to close, and trap Tab within.
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow
-    const prevFocused = document.activeElement as HTMLElement | null
-    document.body.style.overflow = 'hidden'
+    let stale = false
+    fetch(`/api/products/${listed.slug}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((full: Product | null) => { if (!stale && full?.images?.length) setImages(full.images) })
+      .catch(() => {})
+    return () => { stale = true }
+  }, [listed.slug])
 
-    const focusablesSelector = 'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])'
-    // Focus the first real control (the close button), not the tabIndex=-1 panel,
-    // so Shift+Tab wraps correctly instead of leaking to the page behind.
-    const initial = panelRef.current?.querySelector<HTMLElement>(focusablesSelector)
-    ;(initial ?? panelRef.current)?.focus()
-
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') { onClose(); return }
-      if (e.key !== 'Tab') return
-      const focusables = panelRef.current?.querySelectorAll<HTMLElement>(focusablesSelector)
-      if (!focusables || focusables.length === 0) return
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      const active = document.activeElement
-      // Treat the panel container itself as a boundary so focus can't escape.
-      if (e.shiftKey && (active === first || active === panelRef.current)) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && (active === last || active === panelRef.current)) { e.preventDefault(); first.focus() }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', onKey)
-      // Return focus to whatever opened the modal (the quick-view trigger).
-      prevFocused?.focus?.()
-    }
-  }, [onClose])
+  const product = { ...listed, images }
+  const choice = useVariantChoice(listed)
+  const { variant, shownVariant, missing } = choice
+  const price = shownVariant?.price ?? listed.price
+  const onSale = !!listed.compareAtPrice && listed.compareAtPrice > price
+  const stock = variant ? variant.stock : listed.stock ?? shownVariant?.stock ?? 0
+  const soldOut = stock <= 0
+  const detail = listed.subtitle ? tidyDashes(listed.subtitle) : cardDetail(listed.name)
+  const href = `/products/${listed.slug}`
+  const photo = images[shownVariant?.imageIndex ?? 0] ?? images[0]
 
   function handleAdd() {
-    if (!user) {
-      router.push(`/auth?tab=login&redirect=${encodeURIComponent(`/products/${product.slug}`)}`)
-      return
-    }
-    if (hasVariants && variantIdx === null) return
-    const variant = hasVariants && variantIdx !== null
-      ? { index: variantIdx, name: product.variants![variantIdx].name, price: product.variants![variantIdx].price }
-      : undefined
-    addItem(product.id, qty, variant)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1400)
+    if (missing) return
+    if (!user) { router.push(`/auth?tab=login&redirect=${encodeURIComponent(href)}`); return }
+    addItem(listed.id, quantity, variant && choice.index !== null ? { index: choice.index, name: variant.name, price: variant.price } : undefined)
+    onClose() // the bag drawer opens in its place
   }
 
-  const needsVariant = hasVariants && variantIdx === null
-
   return (
-    <div
-      className="qv-overlay"
-      onMouseDown={(e) => { overlayMouseDown.current = e.target === e.currentTarget }}
-      onClick={(e) => { if (e.target === e.currentTarget && overlayMouseDown.current) onClose() }}
-    >
-      <div
-        className="qv-panel"
-        ref={panelRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={product.name}
-      >
-        <button className="qv-close" onClick={onClose} aria-label={zh ? '关闭' : 'Close'}><X size={20} /></button>
-
-        <div className="qv-gallery">
-          <div className="qv-main-img">
-            <Image src={images[imgIdx]} alt={product.name} width={420} height={420} className="qv-img" />
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content className="modal quick-view" aria-describedby={undefined}>
+          <Dialog.Close className="icon-btn quick-view-close" aria-label={zh ? '关闭' : 'Close'}><X size={20} strokeWidth={1.6} /></Dialog.Close>
+          <div className="quick-view-photo">
+            <Image src={photo} alt={listed.name} fill sizes="(max-width: 760px) 100vw, 440px" />
           </div>
-          {images.length > 1 && (
-            <div className="qv-thumbs">
-              {images.map((img, i) => (
-                <button key={i} className={`qv-thumb ${imgIdx === i ? 'qv-thumb--active' : ''}`} onClick={() => setImgIdx(i)} aria-label={`Image ${i + 1}`}>
-                  <Image src={img} alt={`${product.name} — view ${i + 1}`} width={56} height={56} />
-                </button>
-              ))}
+          <div className="quick-view-info">
+            <Dialog.Title className="quick-view-title">{cardName(listed.name)}</Dialog.Title>
+            {detail && <p className="card-detail">{detail}</p>}
+            <p className="pdp-price">
+              <span className={onSale ? 'price--sale' : ''}>${price.toFixed(2)}</span>
+              {onSale && <s>${(listed.compareAtPrice as number).toFixed(2)}</s>}
+            </p>
+            <VariantPicker product={product} choice={{ ...choice, pick: (level, value) => { choice.pick(level, value); setQuantity(1) } }} zh={zh} />
+            <div className="pdp-buy">
+              <div className="qty qty--lg" role="group" aria-label={zh ? '数量' : 'Quantity'}>
+                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label={zh ? '减少数量' : 'Decrease quantity'}>−</button>
+                <span aria-live="polite">{quantity}</span>
+                <button type="button" onClick={() => setQuantity((q) => q + 1)} disabled={quantity >= stock} aria-label={zh ? '增加数量' : 'Increase quantity'}>+</button>
+              </div>
+              <button type="button" className="btn-primary pdp-add" onClick={handleAdd} disabled={soldOut || !!missing}>
+                {soldOut ? (zh ? '缺货' : 'Sold out') : missing ? choosePrompt(missing, zh) : `${zh ? '加入购物袋' : 'Add to bag'} — $${(price * quantity).toFixed(2)}`}
+              </button>
             </div>
-          )}
-        </div>
-
-        <div className="qv-info">
-          <h2 className="qv-title">{product.name}</h2>
-          {product.subtitle && <p className="qv-subtitle">{product.subtitle}</p>}
-          <div className="qv-price-row">
-            <span className="qv-price">${price.toFixed(2)}</span>
-            {onSale && <span className="pdp-compare-price">${(product.compareAtPrice as number).toFixed(2)}</span>}
-            {product.rating > 0 && <span className="qv-rating"><Star size={14} fill="#D4B28C" color="#D4B28C" /> {product.rating.toFixed(1)}</span>}
+            <Link href={href} className="text-link" onClick={onClose}>{zh ? '查看完整详情' : 'See full details'}</Link>
           </div>
-
-          {hasVariants && (
-            <div className="qv-variants">
-              {product.variants!.map((v, i) => {
-                const soldOut = (v.stock ?? 0) === 0
-                return (
-                  <button
-                    key={v.id ?? i}
-                    className={`pdp-variant-btn ${variantIdx === i ? 'pdp-variant-btn--active' : ''}`}
-                    onClick={() => { setVariantIdx(i); if (v.imageIndex != null && v.imageIndex < images.length) setImgIdx(v.imageIndex) }}
-                    disabled={soldOut}
-                  >
-                    {v.name} - ${v.price.toFixed(2)}{soldOut ? (zh ? '（缺货）' : ' (Sold out)') : ''}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <div className="qv-actions">
-            <div className="pdp-qty-selector">
-              <button className="pdp-qty-btn" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity">−</button>
-              <span className="pdp-qty-value">{qty}</span>
-              <button className="pdp-qty-btn" onClick={() => setQty((q) => Math.min(99, q + 1))} aria-label="Increase quantity">+</button>
-            </div>
-            <button
-              className={`qv-add ${added ? 'qv-add--added' : ''}`}
-              onClick={handleAdd}
-              disabled={!inStock || needsVariant}
-            >
-              {added ? <><Check size={16} /> {zh ? '已加入' : 'Added'}</>
-                : !inStock ? (zh ? '缺货' : 'Out of stock')
-                : needsVariant ? (zh ? '请选择规格' : 'Select an option')
-                : <><ShoppingCart size={16} /> {zh ? '加入购物车' : 'Add to Cart'}</>}
-            </button>
-          </div>
-
-          <Link href={`/products/${product.slug}`} className="qv-details-link" onClick={onClose}>
-            {zh ? '查看完整详情' : 'View full details'} →
-          </Link>
-        </div>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

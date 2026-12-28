@@ -22,21 +22,20 @@ export default async function OpengraphImage(props: { params: Promise<{ slug: st
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '72px 80px',
-          background: 'linear-gradient(135deg, #1f2e44 0%, #2a3f5c 100%)',
-          color: '#faf8f5',
+          background: '#F4EEE4',
+          color: '#382D27',
           fontFamily: 'sans-serif',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 34, color: '#D4B28C' }}>
-          <div style={{ fontSize: 40 }}>🐾</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 34, color: '#936044' }}>
           <div style={{ fontWeight: 700 }}>PawLL Journal</div>
         </div>
-        <div style={{ display: 'flex', fontSize: title.length > 44 ? 64 : 76, fontWeight: 800, lineHeight: 1.12, letterSpacing: -2 }}>
+        <div style={{ display: 'flex', fontSize: title.length > 44 ? 64 : 76, fontWeight: 700, lineHeight: 1.12, letterSpacing: -2 }}>
           {title}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div style={{ width: 120, height: 6, background: '#D4B28C', borderRadius: 3 }} />
-          <div style={{ fontSize: 30, color: '#f5f0ea' }}>pawllpet.com</div>
+          <div style={{ width: 120, height: 6, background: '#936044', borderRadius: 3 }} />
+          <div style={{ fontSize: 30, color: '#74685F' }}>pawllpet.com</div>
         </div>
       </div>
     ),

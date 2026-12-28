@@ -3,10 +3,12 @@
  * the checkout enforces, so the cart never promises a different amount.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FreeShipBar } from '@/components/FreeShipBar'
 import { FREE_STANDARD_THRESHOLD } from '@/lib/shipping-rates'
+
+vi.mock('@/lib/i18n', () => ({ useLocale: () => ({ locale: 'en' }) }))
 
 describe('FreeShipBar', () => {
   it('counts down to the threshold the checkout enforces', () => {

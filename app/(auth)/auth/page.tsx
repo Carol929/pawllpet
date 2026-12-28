@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Image from 'next/image'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { useLocale } from '@/lib/i18n'
@@ -196,19 +197,23 @@ function AuthPageInner() {
   }
 
   return (
-    <div className="auth-container">
+    <main className="auth">
+      <div className="auth-photo">
+        <Image src="/lifestyle/velvet-collar.jpg" alt="" fill priority sizes="50vw" />
+      </div>
       <div className="auth-card">
+        <h1 className="sr-only">{t('auth', activeTab === 'signup' ? 'signUp' : 'logIn')}</h1>
         <div className="auth-tabs">
-          <button className={`auth-tab ${activeTab === 'login' ? 'active' : ''}`} onClick={() => switchTab('login')}>
+          <button type="button" aria-pressed={activeTab === 'login'} className={`auth-tab ${activeTab === 'login' ? 'active' : ''}`} onClick={() => switchTab('login')}>
             {t('auth', 'logIn')}
           </button>
-          <button className={`auth-tab ${activeTab === 'signup' ? 'active' : ''}`} onClick={() => switchTab('signup')}>
+          <button type="button" aria-pressed={activeTab === 'signup'} className={`auth-tab ${activeTab === 'signup' ? 'active' : ''}`} onClick={() => switchTab('signup')}>
             {t('auth', 'signUp')}
           </button>
         </div>
 
-        {error && <div className="auth-message auth-error">{error}</div>}
-        {success && <div className="auth-message auth-success">{success}</div>}
+        {error && <div className="auth-message auth-error" role="alert">{error}</div>}
+        {success && <div className="auth-message auth-success" role="status">{success}</div>}
 
         {/* Login */}
         {activeTab === 'login' && (
@@ -232,7 +237,7 @@ function AuthPageInner() {
                   required placeholder={t('auth', 'passwordPlaceholder')}
                 />
               </div>
-              <button type="submit" className="btn-submit" disabled={loading}>
+              <button type="submit" className="btn-primary" disabled={loading}>
                 {loading ? t('auth', 'loggingIn') : t('auth', 'logIn')}
               </button>
             </form>
@@ -240,7 +245,7 @@ function AuthPageInner() {
               {t('auth', 'forgotPassword')}
             </button>
 
-            <div className="auth-divider"><span>OR</span></div>
+            <div className="auth-divider"><span>or</span></div>
             <button type="button" onClick={handleGoogleLogin} className="btn-google">
               <svg className="google-icon" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -303,6 +308,7 @@ function AuthPageInner() {
                     <button
                       key={type}
                       type="button"
+                      aria-pressed={signupData.petType === type}
                       className={`pet-type-btn ${signupData.petType === type ? 'active' : ''}`}
                       onClick={() => setSignupData({ ...signupData, petType: signupData.petType === type ? '' : type })}
                     >
@@ -331,7 +337,7 @@ function AuthPageInner() {
                   <div className="birthday-input-group">
                     <input
                       type="text" inputMode="numeric" maxLength={2}
-                      placeholder="MM"
+                      placeholder="MM" aria-label="Birth month"
                       value={signupData.birthdayMonth}
                       onChange={(e) => {
                         const v = e.target.value.replace(/\D/g, '').slice(0, 2)
@@ -345,7 +351,7 @@ function AuthPageInner() {
                     <input
                       type="text" inputMode="numeric" maxLength={2}
                       id="signupBdayDay"
-                      placeholder="DD"
+                      placeholder="DD" aria-label="Birth day"
                       value={signupData.birthdayDay}
                       onChange={(e) => {
                         const v = e.target.value.replace(/\D/g, '').slice(0, 2)
@@ -359,7 +365,7 @@ function AuthPageInner() {
                     <input
                       type="text" inputMode="numeric" maxLength={4}
                       id="signupBdayYear"
-                      placeholder="YYYY"
+                      placeholder="YYYY" aria-label="Birth year"
                       value={signupData.birthdayYear}
                       onChange={(e) => {
                         const v = e.target.value.replace(/\D/g, '').slice(0, 4)
@@ -380,12 +386,12 @@ function AuthPageInner() {
                   placeholder={t('auth', 'phonePlaceholder')}
                 />
               </div>
-              <button type="submit" className="btn-submit" disabled={loading}>
+              <button type="submit" className="btn-primary" disabled={loading}>
                 {loading ? t('auth', 'creatingAccount') : t('auth', 'signUp')}
               </button>
             </form>
 
-            <div className="auth-divider"><span>OR</span></div>
+            <div className="auth-divider"><span>or</span></div>
             <button type="button" onClick={handleGoogleLogin} className="btn-google">
               <svg className="google-icon" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -401,7 +407,7 @@ function AuthPageInner() {
         {/* Forgot password */}
         {activeTab === 'forgot' && (
           <div className="auth-form-container">
-            <h3 className="forgot-title">{t('auth', 'forgotPassword')}</h3>
+            <h2 className="forgot-title">{t('auth', 'forgotPassword')}</h2>
             {forgotStep === 'email' && (
               <form onSubmit={handleForgotSendCode} className="auth-form">
                 <div className="form-group">
@@ -413,7 +419,7 @@ function AuthPageInner() {
                     required placeholder={t('auth', 'emailPlaceholder')}
                   />
                 </div>
-                <button type="submit" className="btn-submit" disabled={loading}>
+                <button type="submit" className="btn-primary" disabled={loading}>
                   {loading ? t('auth', 'sending') : t('auth', 'sendCode')}
                 </button>
               </form>
@@ -441,7 +447,7 @@ function AuthPageInner() {
                   />
                   <PasswordRequirements password={forgotNewPassword} />
                 </div>
-                <button type="submit" className="btn-submit" disabled={loading || (forgotNewPassword.length > 0 && !passwordMeetsAllRules(forgotNewPassword))}>
+                <button type="submit" className="btn-primary" disabled={loading || (forgotNewPassword.length > 0 && !passwordMeetsAllRules(forgotNewPassword))}>
                   {loading ? t('auth', 'verifying') : t('auth', 'verifyAndLogin')}
                 </button>
               </form>
@@ -453,9 +459,9 @@ function AuthPageInner() {
         )}
 
         <div className="auth-footer">
-          <Link href="/">← {t('auth', 'backToHome')}</Link>
+          <Link href="/">{t('auth', 'backToHome')}</Link>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

@@ -20,6 +20,9 @@ interface CartContextValue {
   updateQuantity: (productId: string, qty: number, variantIndex?: number) => void
   clearCart: () => void
   totalItems: number
+  /** Side drawer: opens by itself whenever something is added. */
+  drawerOpen: boolean
+  setDrawerOpen: (open: boolean) => void
 }
 
 // Max quantity per line — mirrors the server-side cap in /api/checkout so the
@@ -69,6 +72,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const userId = user?.id ?? null
   const [items, setItems] = useState<CartItem[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   // Load this user's cart from localStorage. Logging out just clears the
   // in-memory cart — it does NOT delete the stored cart, so it survives to the
@@ -96,6 +100,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...(variant ? { variantIndex: variant.index, variantName: variant.name, variantPrice: variant.price } : {}),
       }]
     })
+    setDrawerOpen(true)
   }, [])
 
   const removeItem = useCallback((productId: string, variantIndex?: number) => {
@@ -124,8 +129,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalItems = useMemo(() => items.reduce((sum, i) => sum + i.quantity, 0), [items])
 
   const value = useMemo(
-    () => ({ items, loaded, addItem, removeItem, removeItemsByKey, updateQuantity, clearCart, totalItems }),
-    [items, loaded, addItem, removeItem, removeItemsByKey, updateQuantity, clearCart, totalItems]
+    () => ({ items, loaded, addItem, removeItem, removeItemsByKey, updateQuantity, clearCart, totalItems, drawerOpen, setDrawerOpen }),
+    [items, loaded, addItem, removeItem, removeItemsByKey, updateQuantity, clearCart, totalItems, drawerOpen]
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

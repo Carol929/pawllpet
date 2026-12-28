@@ -24,50 +24,50 @@ export default function WhereToBuyPage() {
 
       <div className="info-cards">
         <div className="info-card">
-          <Globe size={28} aria-hidden="true" />
+          <Globe size={24} strokeWidth={1.5} aria-hidden="true" />
           <h3>pawllpet.com</h3>
           <p>
             {en
               ? 'Our full range of dog and cat toys, collars, leashes, and beds. Free standard shipping on orders of $35 or more.'
               : '全系列猫狗玩具、项圈、牵引绳和宠物窝。订单满 $35 免标准运费。'}
           </p>
-          <p style={{ marginTop: '.75rem' }}>
-            <Link href="/shop" className="btn-primary">{en ? 'Shop all products' : '浏览全部商品'} →</Link>
+          <p className="info-card-action">
+            <Link href="/shop" className="btn-primary">{en ? 'Shop all products' : '浏览全部商品'}</Link>
           </p>
         </div>
 
         <div className="info-card">
-          <Store size={28} aria-hidden="true" />
+          <Store size={24} strokeWidth={1.5} aria-hidden="true" />
           <h3>TikTok Shop</h3>
           <p>
             {en
               ? 'Find us on TikTok at @pawllpet, where you can also buy through our TikTok Shop.'
               : '在 TikTok 搜索 @pawllpet，也可以通过我们的 TikTok Shop 下单。'}
           </p>
-          <p style={{ marginTop: '.75rem' }}>
+          <p className="info-card-action">
             <a href="https://www.tiktok.com/@pawllpet" target="_blank" rel="noreferrer" className="btn-secondary">
-              {en ? 'Visit @pawllpet' : '访问 @pawllpet'} →
+              {en ? 'Visit @pawllpet' : '访问 @pawllpet'}
             </a>
           </p>
         </div>
 
         <div className="info-card">
-          <MapPin size={28} aria-hidden="true" />
+          <MapPin size={24} strokeWidth={1.5} aria-hidden="true" />
           <h3>{en ? 'Where we ship' : '配送范围'}</h3>
           <p>
             {en
               ? 'Orders ship from Arlington, VA to the contiguous United States. We can’t deliver to Alaska, Hawaii, PO Boxes, or APO/FPO addresses yet.'
               : '订单从弗吉尼亚州阿灵顿发出，配送美国本土 48 州。暂不支持阿拉斯加、夏威夷、邮政信箱（PO Box）及 APO/FPO 地址。'}
           </p>
-          <p style={{ marginTop: '.75rem' }}>
-            <Link href="/shipping-policy" className="btn-secondary">{en ? 'Shipping details' : '配送详情'} →</Link>
+          <p className="info-card-action">
+            <Link href="/shipping-policy" className="btn-secondary">{en ? 'Shipping details' : '配送详情'}</Link>
           </p>
         </div>
       </div>
 
-      <p className="page-subtitle" style={{ margin: 0 }}>
+      <p>
         {en ? 'Run a pet store or rescue and want to carry PawLL? ' : '如果你经营宠物店或救助机构，想要销售 PawLL 的产品，'}
-        <Link href="/contact" className="about-link">{en ? 'Get in touch' : '请联系我们'} →</Link>
+        <Link href="/contact" className="text-link">{en ? 'Get in touch' : '请联系我们'}</Link>
       </p>
     </main>
   )

@@ -13,6 +13,8 @@ import { calculateTotalWeight, isShippingEligible, isPOBox, hasUnweighedItems, F
 import type { ShippingRateOption } from '@/lib/shipping'
 import { StateSelect, formatPhone } from '@/components/StateSelect'
 import SupportLink from '@/components/SupportLink'
+import { cardName } from '@/lib/product-names'
+import '../cart/cart.css'
 import './checkout.css'
 
 interface Addr {
@@ -24,6 +26,11 @@ const emptyAddr: Addr = { fullName: '', phone: '', street: '', street2: '', city
 
 function itemKey(productId: string, variantIndex?: number) {
   return variantIndex !== undefined ? `${productId}:${variantIndex}` : productId
+}
+
+function businessDays({ min, max }: { min: number; max: number }) {
+  if (min === max) return `${max} business ${max === 1 ? 'day' : 'days'}`
+  return `${min} to ${max} business days`
 }
 
 export default function CheckoutPage() {
@@ -288,20 +295,20 @@ export default function CheckoutPage() {
   }
 
   if (loading || authLoading) {
-    return <main className="container checkout-page"><h1>Checkout</h1><p>Loading...</p></main>
+    return <main className="container checkout"><h1 className="page-title">Checkout</h1><p className="page-empty" role="status">Loading your order…</p></main>
   }
 
   return (
-    <main className="container checkout-page">
-      <Link href="/cart" className="checkout-back">
-        <ArrowLeft size={14} /> Back to Cart
+    <main className="container checkout">
+      <Link href="/cart" className="back-link">
+        <ArrowLeft size={16} aria-hidden="true" /> Back to your bag
       </Link>
-      <h1>Checkout</h1>
+      <h1 className="page-title">Checkout</h1>
 
       <div className="checkout-layout">
         {/* Left: Address + Shipping */}
         <div className="checkout-form">
-          <h2>Shipping Address</h2>
+          <h2>Shipping address</h2>
 
           {!addressConfirmed ? (
             <>
@@ -313,35 +320,53 @@ export default function CheckoutPage() {
                       <span>{a.fullName}, {a.street}, {a.city} {a.state} {a.zip}</span>
                     </label>
                   ))}
-                  <button type="button" className="checkout-new-addr-btn" onClick={() => setUseNew(true)}>
-                    {useNew ? '✓ New address' : '+ Enter a new address'}
+                  <button type="button" className="text-link" aria-expanded={useNew} onClick={() => setUseNew(true)}>
+                    Use a different address
                   </button>
                 </div>
               )}
 
               {useNew && (
-                <div className="checkout-form-fields">
-                  <input placeholder="Full Name *" autoComplete="name" value={form.fullName} onChange={e => setField('fullName', e.target.value)} />
-                  <input placeholder="Phone (xxx-xxx-xxxx)" autoComplete="tel" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: formatPhone(e.target.value) }))} maxLength={12} />
-                  <input placeholder="Street Address *" autoComplete="address-line1" value={form.street} onChange={e => setField('street', e.target.value)} />
-                  <input placeholder="Apt, Suite, Unit (optional)" autoComplete="address-line2" value={form.street2} onChange={e => setField('street2', e.target.value)} />
-                  <div className="checkout-form-row">
-                    <input placeholder="City *" autoComplete="address-level2" value={form.city} onChange={e => setField('city', e.target.value)} />
-                    <StateSelect value={form.state} onChange={val => setForm(f => ({ ...f, state: val }))} />
-                    <input placeholder="ZIP *" autoComplete="postal-code" value={form.zip} onChange={e => setField('zip', e.target.value)} style={{ maxWidth: 100 }} />
+                <div className="checkout-fields">
+                  <div className="form-group">
+                    <label htmlFor="co-name">Full name</label>
+                    <input id="co-name" required autoComplete="name" value={form.fullName} onChange={e => setField('fullName', e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="co-phone">Phone (optional)</label>
+                    <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="xxx-xxx-xxxx" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: formatPhone(e.target.value) }))} maxLength={12} />
+                  </div>
+                  <div className="form-group checkout-wide">
+                    <label htmlFor="co-street">Street address</label>
+                    <input id="co-street" required autoComplete="address-line1" value={form.street} onChange={e => setField('street', e.target.value)} />
+                  </div>
+                  <div className="form-group checkout-wide">
+                    <label htmlFor="co-street2">Apartment, suite, unit (optional)</label>
+                    <input id="co-street2" autoComplete="address-line2" value={form.street2} onChange={e => setField('street2', e.target.value)} />
+                  </div>
+                  <div className="form-group checkout-wide">
+                    <label htmlFor="co-city">City</label>
+                    <input id="co-city" required autoComplete="address-level2" value={form.city} onChange={e => setField('city', e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="co-state">State</label>
+                    <StateSelect id="co-state" placeholder="Start typing a state" value={form.state} onChange={val => setForm(f => ({ ...f, state: val }))} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="co-zip">ZIP code</label>
+                    <input id="co-zip" required inputMode="numeric" autoComplete="postal-code" value={form.zip} onChange={e => setField('zip', e.target.value)} />
                   </div>
                 </div>
               )}
 
-              {error && <p className="checkout-error">{error}</p>}
+              {error && <p className="checkout-error" role="alert">{error}</p>}
 
-              <p style={{ fontSize: '.8rem', color: '#888', marginTop: '.5rem' }}>
-                Shipping available to contiguous US (48 states) only. Alaska, Hawaii, PO Box, APO/FPO addresses are not supported at this time.
-              </p>
-
-              <button className="checkout-confirm-btn" onClick={handleConfirmAddress}>
-                Confirm Address →
+              <button type="button" className="btn-primary checkout-continue" onClick={handleConfirmAddress}>
+                Continue to shipping
               </button>
+              <p className="checkout-hint">
+                We ship to the lower 48 states and Washington, DC. Alaska, Hawaii, PO Box and APO/FPO addresses are not supported at this time.
+              </p>
             </>
           ) : (
             <>
@@ -351,20 +376,20 @@ export default function CheckoutPage() {
                 <p>{currentAddr?.street}{currentAddr?.street2 ? `, ${currentAddr.street2}` : ''}</p>
                 <p>{currentAddr?.city}, {currentAddr?.state} {currentAddr?.zip}</p>
                 {currentAddr?.phone && <p>{currentAddr.phone}</p>}
-                <button className="checkout-edit-addr" onClick={handleEditAddress}>Edit Address</button>
+                <button type="button" className="text-link" onClick={handleEditAddress}>Change</button>
               </div>
 
               {/* Shipping Method Selection — populated from /api/shipping/rates */}
-              <h2 style={{ marginTop: '1.5rem' }}>Shipping Method</h2>
+              <h2 className="checkout-step">Shipping method</h2>
               <div className="checkout-shipping-options">
-                {shippingLoading && <p style={{ padding: '.75rem', color: '#666' }}>Loading shipping rates...</p>}
+                {shippingLoading && <p className="checkout-hint" role="status">Getting rates for your address…</p>}
                 {!shippingLoading && shippingOptions.length === 0 && !error && (
-                  <p style={{ padding: '.75rem', color: '#666' }}>No shipping options available for this address.</p>
+                  <p className="checkout-hint">No shipping options available for this address.</p>
                 )}
                 {!shippingLoading && shippingOptions.map(opt => {
                   const isExpress = opt.estimatedDays && opt.estimatedDays.max <= 3
                   const estimate = opt.estimatedDays
-                    ? `${opt.estimatedDays.min}-${opt.estimatedDays.max} business days`
+                    ? businessDays(opt.estimatedDays)
                     : ''
                   return (
                     <label
@@ -378,103 +403,101 @@ export default function CheckoutPage() {
                         onChange={() => setSelectedRateId(opt.id)}
                       />
                       <div className="checkout-shipping-info">
-                        {isExpress ? <Truck size={18} /> : <Package size={18} />}
+                        {isExpress ? <Truck size={20} strokeWidth={1.5} aria-hidden="true" /> : <Package size={20} strokeWidth={1.5} aria-hidden="true" />}
                         <div>
                           <strong>{opt.displayName}</strong>
                           <span>{estimate}</span>
                         </div>
                       </div>
                       <span className="checkout-shipping-price">
-                        {opt.amount === 0 ? 'FREE' : `$${opt.amount.toFixed(2)}`}
+                        {opt.amount === 0 ? 'Free' : `$${opt.amount.toFixed(2)}`}
                       </span>
                     </label>
                   )
                 })}
               </div>
 
-              {error && <p className="checkout-error">{error}</p>}
+              {error && <p className="checkout-error" role="alert">{error}</p>}
             </>
           )}
 
           {/* Trust signals */}
-          <div className="checkout-trust">
-            <div className="checkout-trust-item"><ShieldCheck size={16} /> Secure checkout</div>
-            <div className="checkout-trust-item">
-              <Truck size={16} />
+          <ul className="checkout-trust">
+            <li><ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" /> Payment handled by Stripe</li>
+            <li>
+              <Truck size={18} strokeWidth={1.5} aria-hidden="true" />
               {selectedOption?.estimatedDays
-                ? `${selectedOption.estimatedDays.min}-${selectedOption.estimatedDays.max} business days`
-                : '5-7 business days'}
-            </div>
-            <div className="checkout-trust-item"><RotateCcw size={16} /> 30-day exchanges</div>
-          </div>
+                ? businessDays(selectedOption.estimatedDays)
+                : '5 to 7 business days'}
+            </li>
+            <li><RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" /> 30-day exchanges</li>
+          </ul>
         </div>
 
         {/* Right: Summary */}
-        <div className="checkout-summary">
-          <h2>Order Summary</h2>
-          <div className="checkout-items">
+        <aside className="summary">
+          <h2>Order summary</h2>
+          <ul className="checkout-items">
             {cartProducts.map((p, idx) => (
-              <div key={`${p.id}-${idx}`} className="checkout-item">
-                <Image src={p.image} alt={p.name} width={56} height={56} sizes="56px" className="checkout-item-img" />
-                <div className="checkout-item-info">
-                  <span className="checkout-item-name">{p.name}</span>
-                  {p.variantName && <span className="checkout-item-variant">{p.variantName}</span>}
-                  <span className="checkout-item-qty">Qty: {p.quantity}</span>
-                </div>
+              <li key={`${p.id}-${idx}`}>
+                <span className="drawer-line-img"><Image src={p.image} alt="" fill sizes="64px" /></span>
+                <span>
+                  <span className="checkout-item-name">{cardName(p.name)}</span>
+                  <span className="checkout-item-meta">{p.variantName ? `${p.variantName}, qty ${p.quantity}` : `Qty ${p.quantity}`}</span>
+                </span>
                 <span className="checkout-item-price">${(p.unitPrice * p.quantity).toFixed(2)}</span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="checkout-totals">
-            <div className="checkout-row"><span>Subtotal</span><span>${subtotal.toFixed(2)}</span></div>
-            <div className="checkout-row">
-              <span>Shipping</span>
-              <span>{addressConfirmed && selectedOption ? (shippingCost === 0 ? 'FREE' : `$${shippingCost.toFixed(2)}`) : '—'}</span>
+          <dl>
+            <div><dt>Subtotal</dt><dd>${subtotal.toFixed(2)}</dd></div>
+            <div>
+              <dt>Shipping</dt>
+              <dd>{addressConfirmed && selectedOption ? (shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`) : '—'}</dd>
             </div>
-            <div className="checkout-row">
-              <span>Tax{addressConfirmed && taxRate > 0 ? ` (${taxState} ${(taxRate * 100).toFixed(1)}%)` : ''}</span>
-              <span>{addressConfirmed ? `$${tax.toFixed(2)}` : '—'}</span>
+            <div>
+              <dt>Tax{addressConfirmed && taxRate > 0 ? ` (${taxState} ${(taxRate * 100).toFixed(1)}%)` : ''}</dt>
+              <dd>{addressConfirmed ? `$${tax.toFixed(2)}` : '—'}</dd>
             </div>
-            <div className="checkout-row checkout-row--total">
-              <span>Total ({totalCount})</span>
-              <span>{addressConfirmed ? `$${total.toFixed(2)} USD` : '—'}</span>
+            <div className="summary-total">
+              <dt>Total ({totalCount} {totalCount === 1 ? 'item' : 'items'})</dt>
+              <dd>{addressConfirmed ? `$${total.toFixed(2)}` : '—'}</dd>
             </div>
-          </div>
+          </dl>
 
           {addressConfirmed && missingWeights ? (
-            <div className="checkout-pay-placeholder" style={{ background: '#fff8e1', color: '#8b6914' }}>
-              Some items are missing weight info. Please contact us at <SupportLink /> — we can&apos;t calculate shipping without weights.
-            </div>
+            <p className="summary-note">
+              We can&apos;t work out shipping for some of these items yet. Please contact us at <SupportLink /> and we will help you order.
+            </p>
           ) : null}
 
           {addressConfirmed ? (
             <button
-              className="checkout-pay-btn"
+              type="button"
+              className="btn-primary"
               onClick={handlePay}
               disabled={paying || !selectedOption || shippingLoading || missingWeights}
             >
-              <Lock size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+              <Lock size={16} aria-hidden="true" />
               {paying
-                ? 'REDIRECTING TO PAYMENT...'
+                ? 'Opening payment…'
                 : shippingLoading
-                  ? 'LOADING SHIPPING...'
+                  ? 'Getting shipping rates…'
                   : missingWeights
-                    ? 'SHIPPING UNAVAILABLE'
+                    ? 'Shipping unavailable'
                     : !selectedOption
-                      ? 'SHIPPING UNAVAILABLE'
-                      : `PAY $${total.toFixed(2)}`}
+                      ? 'Shipping unavailable'
+                      : `Pay $${total.toFixed(2)}`}
             </button>
           ) : (
-            <div className="checkout-pay-placeholder">
-              Confirm your address to see shipping & tax
-            </div>
+            <p className="checkout-hint">Add your address to see shipping and tax.</p>
           )}
 
           {subtotal < FREE_STANDARD_THRESHOLD && !allItemsShipFree && (
-            <div className="checkout-free-shipping">Add <strong>${(FREE_STANDARD_THRESHOLD - subtotal).toFixed(2)}</strong> more for free standard shipping!</div>
+            <p className="checkout-hint">Add <strong>${(FREE_STANDARD_THRESHOLD - subtotal).toFixed(2)}</strong> more for free standard shipping.</p>
           )}
-        </div>
+        </aside>
       </div>
     </main>
   )

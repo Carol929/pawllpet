@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { blogPosts } from '@/lib/static-data'
 import { getArticle } from '@/lib/blog-content'
+import { blogPhotos } from '@/lib/blog-photos'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
 
@@ -42,11 +44,21 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
     publisher: { '@id': `${siteUrl}/#organization` },
   }
 
+  const cover = blogPhotos[post.slug]
+  const more = blogPosts.filter(p => p.slug !== post.slug).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
+
   return (
-    <main className="container page-stack blog-article">
+    <main className="container listing">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="blog-meta">{formatDate(article.date)} · {article.readMinutes} min read</p>
+      <article className="blog-article">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
+        <Link href="/blog">Journal</Link>
+        <span aria-current="page">{post.title}</span>
+      </nav>
       <h1>{post.title}</h1>
+      <p className="blog-meta">{formatDate(article.date)}, {article.readMinutes} min read</p>
+      {cover && <div className="blog-cover"><Image src={cover.src} alt={cover.alt} fill priority sizes="(max-width: 900px) 100vw, 820px" style={{ objectPosition: cover.position }} /></div>}
       {article.intro.map((p, i) => (
         <p key={i} className="blog-intro">{p}</p>
       ))}
@@ -73,11 +85,24 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
         </section>
       ))}
       <p className="blog-cta">
-        <Link href={article.cta.href}>{article.cta.text}</Link>
+        <Link href={article.cta.href} className="btn-primary">{article.cta.text}</Link>
       </p>
-      <p className="blog-meta">
-        <Link href="/blog">← Back to the Journal</Link>
-      </p>
+      </article>
+
+      <section className="blog-more">
+        <h2>More from the Journal</h2>
+        <div className="tiles">
+          {more.map(p => {
+            const photo = blogPhotos[p.slug]
+            return (
+              <Link key={p.slug} href={`/blog/${p.slug}`} className="tile">
+                {photo && <span className="tile-img"><Image src={photo.src} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" style={{ objectPosition: photo.position }} /></span>}
+                <h3 className="tile-title">{p.title}</h3>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
     </main>
   )
 }

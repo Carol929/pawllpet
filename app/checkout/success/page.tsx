@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
 import { useCart } from '@/lib/cart-context'
-import { CheckCircle, Package, AlertTriangle } from 'lucide-react'
+import { CheckCircle, AlertTriangle } from 'lucide-react'
 
 function SuccessContent() {
   const { locale } = useLocale()
@@ -57,7 +57,7 @@ function SuccessContent() {
   if (verified === 'loading') {
     return (
       <div className="checkout-result">
-        <p>{locale === 'zh' ? '正在确认订单...' : 'Confirming your order...'}</p>
+        <p>{locale === 'zh' ? '正在确认订单...' : 'Confirming your order…'}</p>
       </div>
     )
   }
@@ -65,12 +65,12 @@ function SuccessContent() {
   if (verified === 'error') {
     return (
       <div className="checkout-result">
-        <AlertTriangle size={56} className="checkout-result-icon" style={{ color: '#e67e22' }} />
-        <h1>{locale === 'zh' ? '无法确认订单' : 'Could not confirm order'}</h1>
+        <AlertTriangle size={44} strokeWidth={1.3} className="checkout-result-icon" aria-hidden="true" />
+        <h1>{locale === 'zh' ? '无法确认订单' : 'We couldn’t confirm this order'}</h1>
         <p>{locale === 'zh' ? '请查看您的邮箱或联系客服确认订单状态。' : 'Please check your email or contact support to confirm your order status.'}</p>
         <div className="checkout-result-actions">
-          <Link href="/account" className="btn-primary"><Package size={16} /> {locale === 'zh' ? '查看订单' : 'View Orders'}</Link>
-          <Link href="/" className="btn-secondary">{locale === 'zh' ? '返回首页' : 'Go Home'}</Link>
+          <Link href="/account" className="btn-primary">{locale === 'zh' ? '查看订单' : 'View orders'}</Link>
+          <Link href="/" className="btn-secondary">{locale === 'zh' ? '返回首页' : 'Back to home'}</Link>
         </div>
       </div>
     )
@@ -78,18 +78,18 @@ function SuccessContent() {
 
   return (
     <div className="checkout-result">
-      <CheckCircle size={56} className="checkout-result-icon checkout-result-icon--success" />
-      <h1>{locale === 'zh' ? '订单已确认！' : 'Order Confirmed!'}</h1>
+      <CheckCircle size={44} strokeWidth={1.3} className="checkout-result-icon checkout-result-icon--success" aria-hidden="true" />
+      <h1>{locale === 'zh' ? '订单已确认，谢谢你' : 'Thank you. Your order is in.'}</h1>
       <p>
         {verified === 'pending'
           ? (locale === 'zh' ? '您的付款正在处理中，确认后将收到邮件通知。' : 'Your payment is being processed. You will receive a confirmation email shortly.')
-          : (locale === 'zh' ? '感谢您的购买。您的订单正在处理中。' : 'Thank you for your purchase. Your order is being processed.')
+          : (locale === 'zh' ? '我们正在准备你的商品，确认邮件会发到你的邮箱。' : 'We are getting it ready. A confirmation email is on its way to you.')
         }
       </p>
       {orderId && <p className="checkout-order-id">Order #{orderId.slice(-8).toUpperCase()}</p>}
       <div className="checkout-result-actions">
-        <Link href="/account" className="btn-primary"><Package size={16} /> {locale === 'zh' ? '查看订单' : 'View Orders'}</Link>
-        <Link href="/shop" className="btn-secondary">{locale === 'zh' ? '继续购物' : 'Continue Shopping'}</Link>
+        <Link href="/account" className="btn-primary">{locale === 'zh' ? '查看订单' : 'View orders'}</Link>
+        <Link href="/shop" className="btn-secondary">{locale === 'zh' ? '继续购物' : 'Keep browsing'}</Link>
       </div>
     </div>
   )

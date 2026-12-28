@@ -3,10 +3,12 @@
 import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import * as Dialog from '@radix-ui/react-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useLocale } from '@/lib/i18n'
-import { User, Package, MapPin, Star, Lock, LogOut, Camera, Plus, Trash2, ChevronDown, ChevronUp, PawPrint, Edit2 } from 'lucide-react'
+import { Cat, ChevronDown, ChevronUp, Dog, Lock, LogOut, MapPin, Package, PawPrint, Plus, Star, User, X } from 'lucide-react'
 import PasswordRequirements, { passwordMeetsAllRules } from '@/components/PasswordRequirements'
+import '../(auth)/auth/auth.css'
 import './account.css'
 
 export default function AccountPage() {
@@ -172,7 +174,7 @@ export default function AccountPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to upload avatar')
       await refresh()
-      setMessage('Avatar updated!')
+      setMessage('Photo updated')
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -191,12 +193,13 @@ export default function AccountPage() {
   ]
 
   return (
-    <main className="container page-stack">
+    <main className="container account">
+      <h1 className="page-title">{locale === 'zh' ? '我的账户' : 'Your account'}</h1>
       <div className="account-layout">
         <aside className="account-sidebar">
           <div className="account-sidebar-user">
             {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="user-avatar user-avatar--large" style={{ objectFit: 'cover' }} />
+              <img src={user.avatarUrl} alt="" className="user-avatar user-avatar--large" />
             ) : (
               <span className="user-avatar user-avatar--large">{userInitial}</span>
             )}
@@ -210,20 +213,21 @@ export default function AccountPage() {
               <button
                 key={s.key}
                 className={`account-sidebar-item ${activeSection === s.key ? 'active' : ''}`}
+                aria-current={activeSection === s.key ? 'true' : undefined}
                 onClick={() => { setActiveSection(s.key); setMessage(null); setError(null) }}
               >
-                <s.icon size={18} /> {s.label}
+                <s.icon size={19} strokeWidth={1.6} aria-hidden="true" /> {s.label}
               </button>
             ))}
             <button className="account-sidebar-item account-sidebar-logout" onClick={handleLogout}>
-              <LogOut size={18} /> {t('userMenu', 'logOut')}
+              <LogOut size={19} strokeWidth={1.6} aria-hidden="true" /> {t('userMenu', 'logOut')}
             </button>
           </nav>
         </aside>
 
         <div className="account-content">
-          {message && <div className="auth-message auth-success" style={{ marginBottom: '1rem' }}>{message}</div>}
-          {error && <div className="auth-message auth-error" style={{ marginBottom: '1rem' }}>{error}</div>}
+          {message && <div className="auth-message auth-success" role="status">{message}</div>}
+          {error && <div className="auth-message auth-error" role="alert">{error}</div>}
 
           {activeSection === 'profile' && (
             <section className="account-section">
@@ -231,31 +235,29 @@ export default function AccountPage() {
 
               {/* Avatar upload */}
               <div className="avatar-upload-area">
-                <div className="avatar-upload-preview" onClick={() => avatarInputRef.current?.click()}>
+                <div className="avatar-upload-preview">
                   {user.avatarUrl ? (
                     <img src={user.avatarUrl} alt="" className="avatar-upload-img" />
                   ) : (
-                    <span className="user-avatar" style={{ width: 80, height: 80, fontSize: '2rem' }}>{userInitial}</span>
+                    <span className="user-avatar">{userInitial}</span>
                   )}
-                  <div className="avatar-upload-overlay">
-                    <Camera size={20} />
-                  </div>
                 </div>
                 <input
                   ref={avatarInputRef}
                   type="file"
                   accept="image/*"
-                  style={{ display: 'none' }}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
                   onChange={handleAvatarChange}
                 />
                 <button
                   type="button"
-                  className="btn-secondary"
-                  style={{ fontSize: '.85rem' }}
+                  className="btn-secondary btn-sm"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={uploadingAvatar}
                 >
-                  {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
+                  {uploadingAvatar ? (locale === 'zh' ? '上传中…' : 'Uploading…') : (locale === 'zh' ? '更换头像' : 'Change photo')}
                 </button>
               </div>
 
@@ -267,12 +269,12 @@ export default function AccountPage() {
                   <div className="profile-row"><span className="profile-label">{t('auth', 'gender')}</span><span>{user.gender || '—'}</span></div>
                   <div className="profile-row"><span className="profile-label">{t('auth', 'birthday')}</span><span>{user.birthday ? user.birthday.split('T')[0] : '—'}</span></div>
                   <div className="profile-row"><span className="profile-label">{t('auth', 'petType')}</span><span>{user.petType || '—'}</span></div>
-                  <button className="btn-secondary" style={{ marginTop: '1rem', maxWidth: 200 }} onClick={() => setEditing(true)}>
+                  <button className="btn-secondary" onClick={() => setEditing(true)}>
                     {t('account', 'editProfile')}
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSaveProfile} className="auth-form" style={{ maxWidth: 500 }}>
+                <form onSubmit={handleSaveProfile} className="auth-form">
                   <div className="form-group">
                     <label>{t('auth', 'fullName')}</label>
                     <input value={editData.fullName} onChange={(e) => setEditData({ ...editData, fullName: e.target.value })} required />
@@ -296,7 +298,7 @@ export default function AccountPage() {
                     <div className="account-birthday-group">
                       <input
                         type="text" inputMode="numeric" maxLength={2}
-                        placeholder="MM"
+                        placeholder="MM" aria-label="Birth month"
                         value={editData.birthdayMonth}
                         onChange={(e) => {
                           const v = e.target.value.replace(/\D/g, '').slice(0, 2)
@@ -307,7 +309,7 @@ export default function AccountPage() {
                       <span className="account-birthday-sep">/</span>
                       <input
                         type="text" inputMode="numeric" maxLength={2}
-                        placeholder="DD"
+                        placeholder="DD" aria-label="Birth day"
                         value={editData.birthdayDay}
                         onChange={(e) => {
                           const v = e.target.value.replace(/\D/g, '').slice(0, 2)
@@ -318,7 +320,7 @@ export default function AccountPage() {
                       <span className="account-birthday-sep">/</span>
                       <input
                         type="text" inputMode="numeric" maxLength={4}
-                        placeholder="YYYY"
+                        placeholder="YYYY" aria-label="Birth year"
                         value={editData.birthdayYear}
                         onChange={(e) => {
                           const v = e.target.value.replace(/\D/g, '').slice(0, 4)
@@ -338,8 +340,8 @@ export default function AccountPage() {
                       <option value="Other">{t('auth', 'other')}</option>
                     </select>
                   </div>
-                  <div style={{ display: 'flex', gap: '.5rem' }}>
-                    <button type="submit" className="btn-submit" disabled={saving}>
+                  <div className="account-actions">
+                    <button type="submit" className="btn-primary" disabled={saving}>
                       {saving ? t('account', 'saving') : t('account', 'save')}
                     </button>
                     <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
@@ -366,11 +368,8 @@ export default function AccountPage() {
           {activeSection === 'rewards' && (
             <section className="account-section">
               <h2>{t('account', 'rewards')}</h2>
-              <div className="rewards-card">
-                <Star size={32} />
-                <div className="rewards-label">{t('account', 'pawPoints')}</div>
-                <p className="rewards-desc">{t('account', 'pawPointsDesc')}</p>
-              </div>
+              <h3>{t('account', 'pawPoints')}</h3>
+              <p>{t('account', 'pawPointsDesc')}</p>
             </section>
           )}
 
@@ -380,11 +379,11 @@ export default function AccountPage() {
 
               {!user.hasPassword ? (
                 <>
-                  <div className="auth-message auth-info" style={{ marginBottom: '1.5rem' }}>
+                  <div className="auth-message auth-info">
                     {t('auth', 'googlePasswordHint')}
                   </div>
                   <h3>{t('auth', 'setPasswordAccount')}</h3>
-                  <form onSubmit={handleSetPassword} className="auth-form" style={{ maxWidth: 400 }}>
+                  <form onSubmit={handleSetPassword} className="auth-form">
                     <div className="form-group">
                       <label>{t('account', 'newPassword')}</label>
                       <input type="password" value={setPwData2.newPassword} onChange={(e) => setSetPwData({ ...setPwData2, newPassword: e.target.value })} required minLength={8} />
@@ -394,7 +393,7 @@ export default function AccountPage() {
                       <label>{t('auth', 'confirmPassword')}</label>
                       <input type="password" value={setPwData2.confirmPassword} onChange={(e) => setSetPwData({ ...setPwData2, confirmPassword: e.target.value })} required minLength={8} />
                     </div>
-                    <button type="submit" className="btn-submit" disabled={saving || !passwordMeetsAllRules(setPwData2.newPassword)} style={{ maxWidth: 200 }}>
+                    <button type="submit" className="btn-primary" disabled={saving || !passwordMeetsAllRules(setPwData2.newPassword)}>
                       {saving ? t('account', 'saving') : t('auth', 'setPasswordAccount')}
                     </button>
                   </form>
@@ -402,7 +401,7 @@ export default function AccountPage() {
               ) : (
                 <>
                   <h3>{t('account', 'changePassword')}</h3>
-                  <form onSubmit={handleChangePassword} className="auth-form" style={{ maxWidth: 400 }}>
+                  <form onSubmit={handleChangePassword} className="auth-form">
                     <div className="form-group">
                       <label>{t('account', 'currentPassword')}</label>
                       <input type="password" value={pwData.currentPassword} onChange={(e) => setPwData({ ...pwData, currentPassword: e.target.value })} required />
@@ -416,7 +415,7 @@ export default function AccountPage() {
                       <label>{t('auth', 'confirmPassword')}</label>
                       <input type="password" value={pwData.confirmPassword} onChange={(e) => setPwData({ ...pwData, confirmPassword: e.target.value })} required minLength={8} />
                     </div>
-                    <button type="submit" className="btn-submit" disabled={saving || !passwordMeetsAllRules(pwData.newPassword)} style={{ maxWidth: 200 }}>
+                    <button type="submit" className="btn-primary" disabled={saving || !passwordMeetsAllRules(pwData.newPassword)}>
                       {saving ? t('account', 'saving') : t('account', 'changePassword')}
                     </button>
                   </form>
@@ -504,12 +503,12 @@ function OrdersSection() {
     }
   }
 
-  if (loading) return <section className="account-section"><p>Loading...</p></section>
+  if (loading) return <section className="account-section"><p className="page-empty" role="status">{locale === 'zh' ? '加载中…' : 'Loading…'}</p></section>
 
   if (!orders.length) return (
     <section className="account-section">
       <h2>{locale === 'zh' ? '订单历史' : 'Order History'}</h2>
-      <div className="account-empty"><Package size={48} strokeWidth={1} /><p>{locale === 'zh' ? '暂无订单' : 'No orders yet'}</p></div>
+      <div className="account-empty"><Package size={36} strokeWidth={1.2} aria-hidden="true" /><p>{locale === 'zh' ? '暂无订单' : 'No orders yet'}</p></div>
     </section>
   )
 
@@ -519,7 +518,7 @@ function OrdersSection() {
       <div className="orders-list">
         {orders.map(o => (
           <div key={o.id} className="order-card">
-            <button className="order-card-header" onClick={() => setExpanded(expanded === o.id ? null : o.id)}>
+            <button type="button" className="order-card-header" aria-expanded={expanded === o.id} onClick={() => setExpanded(expanded === o.id ? null : o.id)}>
               <div>
                 <span className="order-id">#{o.id.slice(-8).toUpperCase()}</span>
                 <span className={`order-status order-status--${o.status}`}>{(statusLabel[o.status] as Record<string, string>)?.[locale] || statusLabel[o.status]?.en || o.status}</span>
@@ -534,31 +533,30 @@ function OrdersSection() {
               <div className="order-card-body">
                 {o.items.map(item => (
                   <div key={item.id} className="order-item">
-                    <Image src={item.image} alt={item.name} width={40} height={40} sizes="40px" className="order-item-img" />
+                    <span className="drawer-line-img"><Image src={item.image} alt="" fill sizes="56px" /></span>
                     <span className="order-item-name">{item.name}</span>
-                    <span className="order-item-qty">x{item.quantity}</span>
+                    <span className="order-item-qty">× {item.quantity}</span>
                     <span className="order-item-price">${(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
                 {o.trackingNumber && <p className="order-tracking">{locale === 'zh' ? '追踪号' : 'Tracking'}: {o.trackingNumber}</p>}
 
                 {o.status === 'cancellation_requested' && (
-                  <div style={{ marginTop: '.75rem', padding: '.75rem', background: '#fef9e7', borderLeft: '3px solid #f59e0b', borderRadius: 6, fontSize: '.9rem', color: '#5c4708' }}>
-                    {locale === 'zh' ? '取消申请已提交,我们会尽快处理。' : 'Your cancellation request has been received. Our team will process it shortly.'}
+                  <div className="notice">
+                    {locale === 'zh' ? '取消申请已提交，我们会尽快处理。' : 'Your cancellation request has been received. Our team will process it shortly.'}
                   </div>
                 )}
 
                 {isCancelable(o) ? (
                   <button
                     type="button"
-                    className="btn-secondary btn-sm"
-                    style={{ marginTop: '.75rem', color: '#b91c1c', borderColor: '#fecaca' }}
+                    className="btn-secondary btn-sm order-cancel"
                     onClick={(e) => { e.stopPropagation(); setCancelTarget(o); setCancelReason(''); setCancelError(null) }}
                   >
-                    {locale === 'zh' ? '申请取消订单' : 'Request Cancellation'}
+                    {locale === 'zh' ? '申请取消订单' : 'Request cancellation'}
                   </button>
                 ) : o.status === 'delivered' ? (
-                  <p style={{ marginTop: '.75rem', fontSize: '.85rem', color: '#888' }}>
+                  <p className="order-note">
                     {locale === 'zh' ? '已超过 30 天取消窗口' : 'Cancellation window (30 days after delivery) has expired'}
                   </p>
                 ) : null}
@@ -568,52 +566,45 @@ function OrdersSection() {
         ))}
       </div>
 
-      {cancelTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}
-          onClick={() => !cancelSubmitting && setCancelTarget(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: '#fff', borderRadius: 12, padding: '1.5rem', maxWidth: 480, width: '100%' }}
-          >
-            <h3 style={{ margin: '0 0 .5rem', color: '#1f2e44' }}>
-              {locale === 'zh' ? '申请取消订单' : 'Request Cancellation'} #{cancelTarget.id.slice(-8).toUpperCase()}
-            </h3>
-            <div style={{ background: '#eff6ff', borderLeft: '3px solid #3b82f6', borderRadius: 6, padding: '.75rem', fontSize: '.85rem', color: '#1e40af', margin: '.75rem 0 1rem', lineHeight: 1.5 }}>
-              {locale === 'zh'
-                ? '所有取消申请由我们的团队人工审核。退款(如批准)将在 5-10 个工作日内退回您原支付的银行卡。'
-                : 'All cancellation requests are reviewed by our team. Refunds, if approved, will appear on your original payment card within 5-10 business days.'}
-            </div>
-            <label style={{ display: 'block', fontSize: '.9rem', fontWeight: 600, marginBottom: '.4rem', color: '#333' }}>
-              {locale === 'zh' ? '取消原因 *' : 'Reason for cancellation *'}
-            </label>
-            <textarea
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              maxLength={1000}
-              rows={4}
-              placeholder={locale === 'zh' ? '请告诉我们为什么要取消……' : 'Please tell us why you want to cancel...'}
-              style={{ width: '100%', padding: '.6rem', border: '1px solid #d1d5db', borderRadius: 6, fontSize: '.9rem', fontFamily: 'inherit', resize: 'vertical' }}
-              disabled={cancelSubmitting}
-              autoFocus
-            />
-            {cancelError && (
-              <p style={{ color: '#b91c1c', fontSize: '.85rem', margin: '.5rem 0 0' }}>{cancelError}</p>
-            )}
-            <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-              <button type="button" className="btn-secondary btn-sm" onClick={() => setCancelTarget(null)} disabled={cancelSubmitting}>
-                {locale === 'zh' ? '关闭' : 'Close'}
-              </button>
-              <button type="button" className="btn-primary btn-sm" style={{ background: '#b91c1c' }} onClick={submitCancel} disabled={cancelSubmitting}>
-                {cancelSubmitting ? (locale === 'zh' ? '提交中...' : 'Submitting...') : (locale === 'zh' ? '提交申请' : 'Submit Request')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog.Root open={!!cancelTarget} onOpenChange={(open) => { if (!open && !cancelSubmitting) setCancelTarget(null) }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="overlay" />
+          {cancelTarget && (
+            <Dialog.Content className="modal" aria-describedby="cancel-note">
+              <div className="modal-head">
+                <Dialog.Title className="modal-title">{locale === 'zh' ? '申请取消订单' : 'Request cancellation'} #{cancelTarget.id.slice(-8).toUpperCase()}</Dialog.Title>
+                <Dialog.Close className="icon-btn" aria-label={locale === 'zh' ? '关闭' : 'Close'} disabled={cancelSubmitting}><X size={22} strokeWidth={1.6} /></Dialog.Close>
+              </div>
+              <p id="cancel-note">
+                {locale === 'zh'
+                  ? '所有取消申请由我们的团队人工审核。退款（如批准）将在 5 到 10 个工作日内退回你原支付的银行卡。'
+                  : 'Our team reviews every cancellation request. If it is approved, the refund appears on your original payment card within 5 to 10 business days.'}
+              </p>
+              <div className="form-group">
+                <label htmlFor="cancel-reason">{locale === 'zh' ? '取消原因' : 'Reason for cancelling'}</label>
+                <textarea
+                  id="cancel-reason"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  maxLength={1000}
+                  rows={4}
+                  disabled={cancelSubmitting}
+                  autoFocus
+                />
+              </div>
+              {cancelError && <p className="checkout-error" role="alert">{cancelError}</p>}
+              <div className="account-actions">
+                <button type="button" className="btn-primary" onClick={submitCancel} disabled={cancelSubmitting}>
+                  {cancelSubmitting ? (locale === 'zh' ? '提交中…' : 'Submitting…') : (locale === 'zh' ? '提交申请' : 'Submit request')}
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setCancelTarget(null)} disabled={cancelSubmitting}>
+                  {locale === 'zh' ? '保留订单' : 'Keep my order'}
+                </button>
+              </div>
+            </Dialog.Content>
+          )}
+        </Dialog.Portal>
+      </Dialog.Root>
     </section>
   )
 }
@@ -652,7 +643,7 @@ function AddressesSection() {
     load()
   }
 
-  if (loading) return <section className="account-section"><p>Loading...</p></section>
+  if (loading) return <section className="account-section"><p className="page-empty" role="status">{locale === 'zh' ? '加载中…' : 'Loading…'}</p></section>
 
   return (
     <section className="account-section">
@@ -668,13 +659,13 @@ function AddressesSection() {
             <option value="Work">{locale === 'zh' ? '公司' : 'Work'}</option>
             <option value="Other">{locale === 'zh' ? '其他' : 'Other'}</option>
           </select>
-          <input placeholder={locale === 'zh' ? '收件人姓名' : 'Full Name'} value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} />
-          <input placeholder={locale === 'zh' ? '电话' : 'Phone'} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-          <input placeholder={locale === 'zh' ? '街道地址' : 'Street'} value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} />
+          <input placeholder={locale === 'zh' ? '收件人姓名' : 'Full Name'} aria-label={locale === 'zh' ? '收件人姓名' : 'Full Name'} value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} />
+          <input placeholder={locale === 'zh' ? '电话' : 'Phone'} aria-label={locale === 'zh' ? '电话' : 'Phone'} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+          <input placeholder={locale === 'zh' ? '街道地址' : 'Street'} aria-label={locale === 'zh' ? '街道地址' : 'Street'} value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} />
           <div className="addr-form-row">
-            <input placeholder={locale === 'zh' ? '城市' : 'City'} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
-            <input placeholder={locale === 'zh' ? '州/省' : 'State'} value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} />
-            <input placeholder="ZIP" value={form.zip} onChange={e => setForm({ ...form, zip: e.target.value })} />
+            <input placeholder={locale === 'zh' ? '城市' : 'City'} aria-label={locale === 'zh' ? '城市' : 'City'} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
+            <input placeholder={locale === 'zh' ? '州/省' : 'State'} aria-label={locale === 'zh' ? '州/省' : 'State'} value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} />
+            <input placeholder="ZIP" aria-label="ZIP" value={form.zip} onChange={e => setForm({ ...form, zip: e.target.value })} />
           </div>
           <label className="addr-default-label"><input type="checkbox" checked={form.isDefault} onChange={e => setForm({ ...form, isDefault: e.target.checked })} /> {locale === 'zh' ? '设为默认' : 'Set as default'}</label>
           <button className="btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? '...' : locale === 'zh' ? '保存' : 'Save'}</button>
@@ -682,7 +673,7 @@ function AddressesSection() {
       )}
 
       {!addresses.length && !showForm ? (
-        <div className="account-empty"><MapPin size={48} strokeWidth={1} /><p>{locale === 'zh' ? '暂无收货地址' : 'No saved addresses'}</p></div>
+        <div className="account-empty"><MapPin size={36} strokeWidth={1.2} aria-hidden="true" /><p>{locale === 'zh' ? '暂无收货地址' : 'No saved addresses'}</p></div>
       ) : (
         <div className="addr-list">
           {addresses.map(a => (
@@ -694,8 +685,8 @@ function AddressesSection() {
               <p className="addr-name">{a.fullName}{a.phone ? ` · ${a.phone}` : ''}</p>
               <p className="addr-line">{a.street}, {a.city}, {a.state} {a.zip}</p>
               <div className="addr-actions">
-                {!a.isDefault && <button className="addr-action-btn" onClick={() => handleSetDefault(a.id)}>{locale === 'zh' ? '设为默认' : 'Set Default'}</button>}
-                <button className="addr-action-btn addr-action-btn--danger" onClick={() => handleDelete(a.id)}><Trash2 size={14} /></button>
+                {!a.isDefault && <button className="addr-action-btn" onClick={() => handleSetDefault(a.id)}>{locale === 'zh' ? '设为默认' : 'Set as default'}</button>}
+                <button type="button" className="addr-action-btn addr-action-btn--danger" onClick={() => handleDelete(a.id)}>{locale === 'zh' ? '删除' : 'Delete'}</button>
               </div>
             </div>
           ))}
@@ -753,7 +744,7 @@ function PetsSection() {
     { value: 'Large', en: 'Large (>25kg)', zh: '大型 (>25kg)' },
   ]
 
-  if (loading) return <section className="account-section"><p>Loading...</p></section>
+  if (loading) return <section className="account-section"><p className="page-empty" role="status">{locale === 'zh' ? '加载中…' : 'Loading…'}</p></section>
 
   return (
     <section className="account-section">
@@ -768,12 +759,12 @@ function PetsSection() {
         <div className="pet-form">
           <h4>{editId ? (locale === 'zh' ? '编辑宠物' : 'Edit Pet') : (locale === 'zh' ? '添加宠物' : 'Add New Pet')}</h4>
           <div className="pet-form-grid">
-            <input placeholder={locale === 'zh' ? '宠物名字 *' : 'Pet Name *'} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+            <input placeholder={locale === 'zh' ? '宠物名字 *' : 'Pet Name *'} aria-label={locale === 'zh' ? '宠物名字 *' : 'Pet Name *'} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
             <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
-              <option value="Dog">{locale === 'zh' ? '🐕 狗' : '🐕 Dog'}</option>
-              <option value="Cat">{locale === 'zh' ? '🐈 猫' : '🐈 Cat'}</option>
+              <option value="Dog">{locale === 'zh' ? '狗' : 'Dog'}</option>
+              <option value="Cat">{locale === 'zh' ? '猫' : 'Cat'}</option>
             </select>
-            <input placeholder={locale === 'zh' ? '品种（可选）' : 'Breed (optional)'} value={form.breed} onChange={e => setForm({ ...form, breed: e.target.value })} />
+            <input placeholder={locale === 'zh' ? '品种（可选）' : 'Breed (optional)'} aria-label={locale === 'zh' ? '品种（可选）' : 'Breed (optional)'} value={form.breed} onChange={e => setForm({ ...form, breed: e.target.value })} />
             <select value={form.age} onChange={e => setForm({ ...form, age: e.target.value })}>
               <option value="">{locale === 'zh' ? '年龄段' : 'Age Range'}</option>
               {ageOptions.map(o => <option key={o.value} value={o.value}>{locale === 'zh' ? o.zh : o.en}</option>)}
@@ -782,7 +773,7 @@ function PetsSection() {
               <option value="">{locale === 'zh' ? '体重范围' : 'Weight Range'}</option>
               {weightOptions.map(o => <option key={o.value} value={o.value}>{locale === 'zh' ? o.zh : o.en}</option>)}
             </select>
-            <input placeholder={locale === 'zh' ? '过敏信息（可选）' : 'Allergies (optional)'} value={form.allergies} onChange={e => setForm({ ...form, allergies: e.target.value })} />
+            <input placeholder={locale === 'zh' ? '过敏信息（可选）' : 'Allergies (optional)'} aria-label={locale === 'zh' ? '过敏信息（可选）' : 'Allergies (optional)'} value={form.allergies} onChange={e => setForm({ ...form, allergies: e.target.value })} />
           </div>
           <div className="pet-form-actions">
             <button className="btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? '...' : locale === 'zh' ? '保存' : 'Save'}</button>
@@ -793,14 +784,14 @@ function PetsSection() {
 
       {!pets.length && !showForm ? (
         <div className="account-empty">
-          <PawPrint size={48} strokeWidth={1} />
-          <p>{locale === 'zh' ? '还没有添加宠物呢！添加你的毛孩子来获得个性化推荐' : 'No pets yet! Add your fur babies to get personalized recommendations'}</p>
+          <PawPrint size={36} strokeWidth={1.2} aria-hidden="true" />
+          <p>{locale === 'zh' ? '还没有添加宠物。加上它的名字和体型，方便以后挑选。' : 'No pets yet. Add a name and size to keep their details in one place.'}</p>
         </div>
       ) : (
         <div className="pet-list">
           {pets.map(p => (
             <div key={p.id} className="pet-card">
-              <div className="pet-card-icon">{p.type === 'Dog' ? '🐕' : '🐈'}</div>
+              <div className="pet-card-icon">{p.type === 'Dog' ? <Dog size={26} strokeWidth={1.4} aria-hidden="true" /> : <Cat size={26} strokeWidth={1.4} aria-hidden="true" />}</div>
               <div className="pet-card-info">
                 <h3 className="pet-card-name">{p.name}</h3>
                 <p className="pet-card-details">
@@ -809,11 +800,11 @@ function PetsSection() {
                   {p.age && ` · ${p.age}`}
                   {p.weight && ` · ${p.weight}`}
                 </p>
-                {p.allergies && <p className="pet-card-allergies">⚠️ {p.allergies}</p>}
+                {p.allergies && <p className="pet-card-allergies">{locale === 'zh' ? '过敏：' : 'Allergies: '}{p.allergies}</p>}
               </div>
               <div className="pet-card-actions">
-                <button className="addr-action-btn" onClick={() => startEdit(p)}><Edit2 size={14} /></button>
-                <button className="addr-action-btn addr-action-btn--danger" onClick={() => handleDelete(p.id)}><Trash2 size={14} /></button>
+                <button type="button" className="addr-action-btn" onClick={() => startEdit(p)}>{locale === 'zh' ? '编辑' : 'Edit'}</button>
+                <button type="button" className="addr-action-btn addr-action-btn--danger" onClick={() => handleDelete(p.id)}>{locale === 'zh' ? '删除' : 'Delete'}</button>
               </div>
             </div>
           ))}

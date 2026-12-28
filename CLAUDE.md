@@ -25,7 +25,7 @@ app/
     webhook/stripe/     # handles checkout.session.completed, refunds, cancellations
     orders/             # customer order endpoints
     admin/              # admin-only endpoints (guarded by auth check)
-components/             # shared UI (Header, Footer, HeroCarousel, etc.)
+components/             # shared UI (Header, Footer, Hero, ProductGrid, CartDrawer, etc.)
 lib/
   prisma.ts             # Prisma singleton (use this, not new PrismaClient)
   db.ts                 # re-exports prisma for convenience
@@ -43,7 +43,7 @@ prisma/
 ## Key Conventions
 
 - **TypeScript strict mode** — no `any` without a comment explaining why.
-- **Tailwind CSS** for styling. No CSS-in-JS libs.
+- **Plain CSS** for styling: design tokens (colours, type, spacing) in `app/globals.css`, the storefront in `app/styles/*.css`, page-only files next to the page. No Tailwind, no CSS-in-JS libs.
 - **Server Components first** — mark client components with `'use client'` only when needed (state, effects, browser APIs).
 - **Server Actions or API routes** for mutations. Validate input with [Zod](https://zod.dev/).
 - **Prisma**: import from `lib/prisma.ts` (the singleton). Never `new PrismaClient()` in route files.

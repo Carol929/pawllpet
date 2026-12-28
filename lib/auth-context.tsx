@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useLayoutEffect, useMemo, type ReactNode } from 'react'
 
 export type AuthUser = {
   id: string
@@ -49,14 +49,16 @@ function setCachedAuth(user: AuthUser | null) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    if (typeof window === 'undefined') return null
-    return getCachedAuth()
-  })
-  const [loading, setLoading] = useState(() => {
-    if (typeof window === 'undefined') return true
-    return getCachedAuth() === null
-  })
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  // Read after hydration, not in the initial state: the server always renders a
+  // signed-out page, and a first client render that differs makes React throw
+  // the whole server-rendered page away. A layout effect still runs before paint.
+  useLayoutEffect(() => {
+    const cached = getCachedAuth()
+    if (cached) { setUser(cached); setLoading(false) }
+  }, [])
 
   const refresh = useCallback(async () => {
     try {

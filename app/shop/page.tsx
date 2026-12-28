@@ -53,7 +53,7 @@ export default async function ShopPage(props: { searchParams: Promise<SearchPara
   const initial = await loadInitial(await props.searchParams)
 
   return (
-    <Suspense fallback={<main className="container page-stack"><h1>Shop All</h1><ProductGridSkeleton count={SHOP_PAGE_SIZE} /></main>}>
+    <Suspense fallback={<main className="container listing"><h1 className="page-title">Shop all</h1><ProductGridSkeleton count={SHOP_PAGE_SIZE} /></main>}>
       <ShopContent initial={initial} />
     </Suspense>
   )

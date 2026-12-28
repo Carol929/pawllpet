@@ -1,3 +1,57 @@
+/* The admin keeps its own navy/gold palette. These tokens are scoped to
+   .admin-layout so the storefront redesign does not repaint it. */
+.admin-layout {
+  --ink: #1c2333;
+  --navy: #1f2e44;
+  --navy-hover: #2a3f5c;
+  --gold: #D4B28C;
+  --cream: #faf8f5;
+  --line: #ececec;
+  --muted: #888;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 24px;
+  --shadow-soft: 0 8px 24px rgba(31,46,68,.06);
+  --shadow-warm: 0 18px 40px -12px rgba(60,40,20,.18);
+  color: var(--ink);
+  line-height: normal;
+}
+.admin-layout :where(h1, h2, h3, h4) { font-family: inherit; font-size: revert; font-weight: 700; letter-spacing: normal; line-height: normal; margin: revert; color: inherit; }
+.admin-layout :where(button, input, select, textarea) { font: revert; color: revert; }
+.admin-layout .btn-primary, .admin-layout .btn-secondary { display: inline-block; min-height: 0; border-radius: 999px; padding: .7rem 1rem; border: 1px solid #d6d6d6; font-size: inherit; font-weight: 400; letter-spacing: normal; line-height: normal; background: transparent; color: var(--ink); transition: background .2s, border-color .2s; }
+.admin-layout .btn-primary { background: #1f2e44; color: #fff; border-color: #1f2e44; }
+.admin-layout .btn-primary:hover { background: #2a3f5c; border-color: #2a3f5c; }
+.admin-layout .btn-secondary:hover { background: #f0ebe4; border-color: #c8c0b5; color: var(--ink); }
+.admin-layout .order-item { display: flex; align-items: center; gap: .75rem; padding: .35rem 0; }
+.admin-layout .order-item-img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+.admin-layout .order-item-name { flex: 1; font-size: .9rem; }
+.admin-layout .order-item-qty { color: #888; font-size: .85rem; }
+.admin-layout .order-item-price { font-weight: 600; font-size: .9rem; }
+.admin-layout .btn-sm { font-size: .85rem; padding: .35rem .75rem; }
+
+/* ---------- Admin Enhancements ---------- */
+.admin-detail { }
+.admin-detail h2 { font-family: monospace; margin: 1rem 0; }
+.admin-detail h3 { font-size: .9rem; font-weight: 700; margin: 1rem 0 .5rem; color: #555; }
+.admin-detail p { font-size: .9rem; margin: 0 0 .25rem; }
+.admin-detail-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; }
+.admin-detail-totals { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #e5e7eb; font-size: .9rem; }
+.admin-detail-totals div { margin-bottom: .25rem; }
+.admin-tracking-input { display: flex; gap: .5rem; }
+.admin-tracking-input input { flex: 1; padding: .4rem .6rem; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #1f2e44; font-size: .85rem; }
+.admin-tracking-input input::placeholder { color: #9ca3af; }
+.admin-table-row--clickable { cursor: pointer; }
+.admin-table-row--clickable:hover { background: rgba(212,178,140,.1); }
+.admin-toolbar { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.admin-search { display: flex; align-items: center; gap: .5rem; padding: .4rem .75rem; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #1f2e44; }
+.admin-search input { background: transparent; border: none; color: #1f2e44; font-size: .9rem; outline: none; width: 200px; }
+.admin-search input::placeholder { color: #9ca3af; }
+.admin-tabs { display: flex; gap: .25rem; }
+.admin-tab { padding: .35rem .75rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #555; cursor: pointer; font-size: .8rem; }
+.admin-tab:hover { background: #f3f4f6; }
+.admin-preview-link { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; margin: 0 1rem .5rem; border-radius: 8px; background: rgba(212,178,140,.15); color: #D4B28C; text-decoration: none; font-size: .85rem; font-weight: 600; }
+.admin-preview-link:hover { background: rgba(212,178,140,.25); }
+
 .admin-layout { display: flex; min-height: 100vh; background: var(--cream); }
 .admin-sidebar { width: 240px; background: #1f2e44; color: var(--line); padding: 1.5rem 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .admin-sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 1rem; }

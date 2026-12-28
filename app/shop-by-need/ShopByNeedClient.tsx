@@ -1,16 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { PageBanner } from '@/components/PageBanner'
 import { ProductGrid } from '@/components/ProductGrid'
+import { ProductGridSkeleton } from '@/components/ProductGridSkeleton'
 import { useLocale } from '@/lib/i18n'
 import { useProducts, type InitialProducts } from '@/lib/use-products'
-import { Gamepad2, Bed, Utensils, Gem } from 'lucide-react'
 
 const categories = [
-  { slug: 'toys', labelKey: 'toys', icon: Gamepad2 },
-  { slug: 'accessories', labelKey: 'accessories', icon: Gem },
-  { slug: 'beds', labelKey: 'beds', icon: Bed },
-  { slug: 'bowls', labelKey: 'bowls', icon: Utensils },
+  { slug: 'toys', labelKey: 'toys' },
+  { slug: 'accessories', labelKey: 'accessories' },
+  { slug: 'beds', labelKey: 'beds' },
+  { slug: 'bowls', labelKey: 'bowls' },
 ]
 
 /**
@@ -25,26 +26,25 @@ export function ShopByNeedClient({ initial, availableCategories }: { initial?: I
   const shown = availableCategories ? categories.filter(c => availableCategories.includes(c.slug)) : categories
 
   return (
-    <main className="container page-stack">
-      <h1 className="page-title">{t('pages', 'shopByNeed')}</h1>
-      <p className="page-subtitle">{t('pages', 'shopByNeedDesc')}</p>
+    <main className="container listing">
+      <PageBanner title={t('pages', 'shopByNeed')} intro={t('pages', 'shopByNeedDesc')} />
 
-      <div className="filter-cards filter-cards--wrap">
-        {shown.map(({ slug, labelKey, icon: Icon }) => (
+      <div className="chips listing-bar" role="group" aria-label={t('pages', 'shopByNeed')}>
+        {shown.map(({ slug, labelKey }) => (
           <button
             key={slug}
-            className={`filter-card filter-card--sm ${selected === slug ? 'filter-card--active' : ''}`}
+            type="button"
+            className="chip"
             onClick={() => setSelected(selected === slug ? null : slug)}
             aria-pressed={selected === slug}
           >
-            <Icon size={24} />
             <span>{t('nav', labelKey as 'toys')}</span>
           </button>
         ))}
       </div>
 
       {loading ? (
-        <p className="page-loading">{t('account', 'loading')}</p>
+        <ProductGridSkeleton count={8} />
       ) : products.length > 0 ? (
         <ProductGrid items={products} />
       ) : (
