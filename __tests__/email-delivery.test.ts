@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * lib/email.ts against a mocked Resend client: what each message says, where
  * it goes, and what happens when Resend rejects the send.
@@ -17,6 +16,7 @@ vi.mock('resend', () => ({
 // Import AFTER mocking
 import {
   sendAdminCancellationRequestEmail,
+  sendAdminOrderNotificationEmail,
   sendContactFormEmail,
   sendFirstOrderPerkEmail,
   sendNewsletterWelcomeEmail,
@@ -170,6 +170,98 @@ describe('the look of customer emails', () => {
     const { html } = lastPayload()
     expect(html).not.toContain('Discount')
     expect(html).toContain('FREE')
+  })
+})
+
+describe('values typed by people', () => {
+  const to = 'customer@example.com'
+  const orderId = 'order_12345678'
+  const LINK = '<a href="https://evil.example">x</a>'
+
+  // Every slot a customer, an admin or a carrier can fill holds the same value.
+  const order = (v: string) => ({
+    orderId,
+    items: [{ name: v, quantity: 2, price: 8 }],
+    subtotal: 16,
+    shipping: 5.34,
+    tax: 0.96,
+    discountAmount: 1.6,
+    discountCode: v,
+    total: 20.7,
+    shippingAddress: { fullName: v, street: v, street2: v, city: v, state: v, zip: v },
+  })
+
+  const everyEmail: [string, (v: string) => Promise<void>][] = [
+    ['verification', (v) => sendVerificationEmail(to, v, '123456')],
+    ['password reset', (v) => sendPasswordResetEmail(to, v, v)],
+    ['first-order welcome', (v) => sendFirstOrderPerkEmail(to, v, 'welcome')],
+    ['first-order reminder', (v) => sendFirstOrderPerkEmail(to, v, 'reminder')],
+    ['order confirmation', (v) => sendOrderConfirmationEmail(to, v, order(v))],
+    ['admin order notification', (v) => sendAdminOrderNotificationEmail({ ...order(v), customerName: v, customerEmail: v })],
+    ['order shipped', (v) => sendOrderShippedEmail(to, v, { orderId, trackingNumber: v, items: order(v).items })],
+    ['shipping notification', (v) => sendShippingNotificationEmail(to, v, { orderId, carrier: v, trackingNumber: v, trackingUrl: 'https://example.com/t', estimatedDelivery: v })],
+    ['admin cancellation request', (v) => sendAdminCancellationRequestEmail({ orderId, customerName: v, customerEmail: v, orderStatus: v, orderTotal: 20.7, reason: v })],
+    ['cancellation result', (v) => sendOrderCancellationResultEmail(to, v, { orderId, resolution: 'full_refund', refundAmount: 20.7, adminNote: v, orderTotal: 20.7 })],
+    ['quiz gift', (v) => sendQuizGiftEmail(to, v, v)],
+    ['contact form', (v) => sendContactFormEmail({ name: v, email: v, topic: v, message: v })],
+  ]
+
+  // Read the message the way a mail client does: parsed, entities decoded.
+  const parsed = () => new DOMParser().parseFromString(lastPayload().html, 'text/html')
+  const linkTargets = () => Array.from(parsed().querySelectorAll('a'), (a) => a.href.toLowerCase())
+
+  it.each(everyEmail)('%s: a link in a name stays plain text', async (_name, send) => {
+    await send('Jane')
+    const expectedLinks = linkTargets().length
+
+    // The second one also tries to close the attribute it might sit in.
+    for (const typed of [LINK, `">${LINK}`]) {
+      await send(typed)
+      expect(lastPayload().html).not.toMatch(/<a href="https:\/\/evil\.example"/i)
+      expect(linkTargets().filter((href) => href.startsWith('https://evil.example'))).toEqual([])
+      expect(linkTargets()).toHaveLength(expectedLinks)
+      expect(parsed().body.textContent).toContain(typed)
+    }
+  })
+
+  it.each(everyEmail)("%s: O'Brien reads as O'Brien", async (_name, send) => {
+    for (const typed of ["O'Brien", 'Anne-Marie & Søren', '李小龙']) {
+      await send(typed)
+      const text = parsed().body.textContent
+      expect(text).toContain(typed)
+      // escaped twice, a reader would see the entity itself
+      expect(text).not.toMatch(/&(#39|amp|lt|gt|quot);/i)
+    }
+  })
+
+  it('keeps a tracking link whole, and inside its attribute', async () => {
+    const send = (trackingUrl: string) =>
+      sendShippingNotificationEmail(to, 'Jane', { orderId, carrier: 'usps', trackingNumber: '9400', trackingUrl })
+    const trackLink = () =>
+      Array.from(parsed().querySelectorAll('a')).find((a) => a.textContent?.includes('Track Package'))?.getAttribute('href')
+
+    for (const url of ['https://example.com/t?a=1&copy=2', `https://example.com/t">${LINK}`]) {
+      await send(url)
+      expect(trackLink()).toBe(url)
+      expect(linkTargets().filter((href) => href.startsWith('https://evil.example'))).toEqual([])
+    }
+  })
+
+  it('subjects are one plain-text line: no line breaks, no HTML entities', async () => {
+    const customerName = "Pat O'Brien\r\nBcc: someone@example.com"
+
+    await sendAdminOrderNotificationEmail({ ...order('Rope Ball'), customerName, customerEmail: to })
+    expect(lastPayload().subject).toBe("🛒 New Order #12345678 — $20.70 from Pat O'Brien Bcc: someone@example.com")
+
+    await sendAdminCancellationRequestEmail({ orderId, customerName, customerEmail: to, orderStatus: 'paid', orderTotal: 20.7, reason: 'Wrong size' })
+    expect(lastPayload().subject).toBe("Cancellation Request - Order #12345678 from Pat O'Brien Bcc: someone@example.com")
+  })
+
+  // The address is a JSON column, so a ZIP code can come back as a number.
+  it('still sends when the stored address holds a number', async () => {
+    const shippingAddress = { ...order('Jane').shippingAddress, zip: 22202 as unknown as string }
+    await sendOrderConfirmationEmail(to, 'Jane', { ...order('Jane'), shippingAddress })
+    expect(parsed().body.textContent).toContain('22202')
   })
 })
 

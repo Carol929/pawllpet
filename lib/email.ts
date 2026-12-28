@@ -30,6 +30,31 @@ async function deliver(
   if (throwOnError) throw new Error(`Email was not sent: ${error.message}`)
 }
 
+/**
+ * Make a value safe to put in email HTML, as text or inside a quoted attribute.
+ *
+ * Everything a person typed or another service returned goes through here
+ * exactly once: names, addresses, emails, product names, notes, carrier data.
+ * Anyone can register with somebody else's email address, so an unescaped name
+ * would let them send that person links from our own domain.
+ *
+ * String() because the shipping address is a JSON column and the quiz gift name
+ * comes from a request body; a number in either must not stop the email.
+ */
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/** For subjects: plain text on a single line, so no line breaks and no HTML escaping. */
+function singleLine(value: string): string {
+  return String(value).replace(/\s+/g, ' ')
+}
+
 /*
  * Look of the customer emails. The colours are the storefront palette (cream,
  * oat, cocoa, caramel). Everything is tables and inline styles because Outlook
@@ -75,7 +100,7 @@ const panel = (html: string, align: 'left' | 'center' = 'left') => `
 const button = (href: string, label: string) => `
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
   <tr><td align="center" bgcolor="${CARAMEL}" style="background-color:${CARAMEL};border-radius:10px;mso-padding-alt:14px 32px;">
-    <a href="${href}" style="display:inline-block;padding:14px 32px;font-family:${SANS};font-size:16px;line-height:1.25;font-weight:700;color:#ffffff;text-decoration:none;">${label}</a>
+    <a href="${escapeHtml(href)}" style="display:inline-block;padding:14px 32px;font-family:${SANS};font-size:16px;line-height:1.25;font-weight:700;color:#ffffff;text-decoration:none;">${label}</a>
   </td></tr>
 </table>`
 
@@ -88,7 +113,7 @@ const ruled = (html: string, align: 'left' | 'center' = 'left') => `
 const trackingPanel = (label: string, trackingNumber: string, extra = '') =>
   panel(
     `<p style="${SMALL}">${label}</p>
-    <p style="margin:6px 0 0;font-family:${SANS};font-size:18px;line-height:1.35;font-weight:700;letter-spacing:.5px;color:${COCOA};word-break:break-all;">${trackingNumber}</p>${extra}`,
+    <p style="margin:6px 0 0;font-family:${SANS};font-size:18px;line-height:1.35;font-weight:700;letter-spacing:.5px;color:${COCOA};word-break:break-all;">${escapeHtml(trackingNumber)}</p>${extra}`,
     'center',
   )
 
@@ -164,7 +189,7 @@ export async function sendVerificationEmail(email: string, name: string, code: s
     to: email,
     subject: 'Your PawLL Pet verification code',
     html: customerEmail([
-      heading(`Hi ${name}, verify your email`) +
+      heading(`Hi ${escapeHtml(name)}, verify your email`) +
         paragraph('Use this 6-digit code to verify your PawLL Pet account:'),
       panel(
         `<p style="margin:0;font-family:${SANS};font-size:32px;line-height:1.25;font-weight:700;letter-spacing:6px;color:${COCOA};">${code}</p>`,
@@ -188,8 +213,8 @@ export async function sendPasswordResetEmail(email: string, name: string, token:
     to: email,
     subject: 'Reset your PawLL Pet password',
     html: customerEmail([
-      heading(`Hi ${name}, reset your password:`) +
-        `<p style="${TEXT}word-break:break-all;"><a href="${resetUrl}" style="${LINK}">${resetUrl}</a></p>`,
+      heading(`Hi ${escapeHtml(name)}, reset your password:`) +
+        `<p style="${TEXT}word-break:break-all;"><a href="${escapeHtml(resetUrl)}" style="${LINK}">${escapeHtml(resetUrl)}</a></p>`,
     ]),
   })
 }
@@ -213,7 +238,7 @@ export async function sendFirstOrderPerkEmail(
 
   const shopUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
   const isWelcome = variant === 'welcome'
-  const title = isWelcome ? `Welcome to the pack, ${name}!` : `Hi ${name}, your perk is still waiting`
+  const title = isWelcome ? `Welcome to the pack, ${escapeHtml(name)}!` : `Hi ${escapeHtml(name)}, your perk is still waiting`
   const intro = isWelcome
     ? 'Your account is verified — and your welcome perk is already switched on:'
     : 'You created a PawLL account but have not placed your first order yet. Your welcome perk is still active:'
@@ -320,7 +345,7 @@ export async function sendOrderConfirmationEmail(
   const headCell = `border-bottom:1px solid ${COCOA};padding:0 0 8px;font-family:${SANS};font-size:13px;line-height:1.5;font-weight:400;color:${COCOA_SOFT};`
   const itemRows = order.items.map(i =>
     `<tr>
-      <td valign="top" style="${cell}">${i.name}</td>
+      <td valign="top" style="${cell}">${escapeHtml(i.name)}</td>
       <td valign="top" align="center" width="48" style="${cell}text-align:center;">${i.quantity}</td>
       <td valign="top" align="right" width="72" style="${cell}text-align:right;">$${(i.price * i.quantity).toFixed(2)}</td>
     </tr>`
@@ -337,7 +362,7 @@ export async function sendOrderConfirmationEmail(
     totalRow('Tax', `$${order.tax.toFixed(2)}`),
     order.discountAmount && order.discountAmount > 0
       ? totalRow(
-          `Discount${order.discountCode ? ` (${order.discountCode})` : ''}`,
+          `Discount${order.discountCode ? ` (${escapeHtml(order.discountCode)})` : ''}`,
           `-$${order.discountAmount.toFixed(2)}`,
           `color:${DISCOUNT_GREEN};`,
         )
@@ -351,7 +376,7 @@ export async function sendOrderConfirmationEmail(
     subject: `Order Confirmed #${shortId}`,
     html: customerEmail(
       [
-        heading(`Thank you, ${name}!`) +
+        heading(`Thank you, ${escapeHtml(name)}!`) +
           paragraph(
             `Thanks for your order <strong>#${shortId}</strong>! We're preparing it now and will email you a tracking number within <strong>3 business days</strong>.`,
           ),
@@ -367,9 +392,9 @@ export async function sendOrderConfirmationEmail(
           `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${totals}</table>`,
         ),
         subheading('Shipping To') +
-          paragraph(`${addr.fullName || name}<br>
-              ${addr.street || ''}${addr.street2 ? ', ' + addr.street2 : ''}<br>
-              ${addr.city || ''}, ${addr.state || ''} ${addr.zip || ''}`),
+          paragraph(`${escapeHtml(addr.fullName || name)}<br>
+              ${escapeHtml(addr.street || '')}${addr.street2 ? ', ' + escapeHtml(addr.street2) : ''}<br>
+              ${escapeHtml(addr.city || '')}, ${escapeHtml(addr.state || '')} ${escapeHtml(addr.zip || '')}`),
         button(`${shopUrl}/account`, 'View Order Status'),
         contactLine(
           `You'll receive a separate email with your tracking number within 3 business days.<br>
@@ -411,7 +436,7 @@ export async function sendAdminOrderNotificationEmail(order: {
 
   const itemRows = order.items.map(i =>
     `<tr>
-      <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px;">${i.name}</td>
+      <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px;">${escapeHtml(i.name)}</td>
       <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px; text-align: center;">${i.quantity}</td>
       <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px; text-align: right;">$${(i.price * i.quantity).toFixed(2)}</td>
     </tr>`
@@ -420,7 +445,7 @@ export async function sendAdminOrderNotificationEmail(order: {
   await deliver(client, 'sendAdminOrderNotificationEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: adminEmail,
-    subject: `🛒 New Order #${shortId} — $${order.total.toFixed(2)} from ${order.customerName}`,
+    subject: `🛒 New Order #${shortId} — $${order.total.toFixed(2)} from ${singleLine(order.customerName)}`,
     html: `
       <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #fff;">
         <div style="background: #1f2e44; padding: 16px 24px;">
@@ -439,15 +464,15 @@ export async function sendAdminOrderNotificationEmail(order: {
 
           <h3 style="color: #1f2e44; font-size: 14px; margin: 16px 0 6px;">Customer</h3>
           <p style="margin: 0; font-size: 14px; color: #333;">
-            ${order.customerName}<br/>
-            <a href="mailto:${order.customerEmail}" style="color: #D4B28C;">${order.customerEmail}</a>
+            ${escapeHtml(order.customerName)}<br/>
+            <a href="mailto:${escapeHtml(order.customerEmail)}" style="color: #D4B28C;">${escapeHtml(order.customerEmail)}</a>
           </p>
 
           <h3 style="color: #1f2e44; font-size: 14px; margin: 16px 0 6px;">Ship To</h3>
           <p style="margin: 0; font-size: 14px; color: #333;">
-            ${addr.fullName || order.customerName}<br/>
-            ${addr.street || ''}${addr.street2 ? ', ' + addr.street2 : ''}<br/>
-            ${addr.city || ''}, ${addr.state || ''} ${addr.zip || ''}
+            ${escapeHtml(addr.fullName || order.customerName)}<br/>
+            ${escapeHtml(addr.street || '')}${addr.street2 ? ', ' + escapeHtml(addr.street2) : ''}<br/>
+            ${escapeHtml(addr.city || '')}, ${escapeHtml(addr.state || '')} ${escapeHtml(addr.zip || '')}
           </p>
 
           <h3 style="color: #1f2e44; font-size: 14px; margin: 16px 0 6px;">Items</h3>
@@ -466,7 +491,7 @@ export async function sendAdminOrderNotificationEmail(order: {
             <div>Subtotal: $${order.subtotal.toFixed(2)}</div>
             <div>Shipping: ${order.shipping === 0 ? 'FREE' : '$' + order.shipping.toFixed(2)}</div>
             <div>Tax: $${order.tax.toFixed(2)}</div>
-            ${order.discountAmount && order.discountAmount > 0 ? `<div style="color: #2e7d32;">Discount${order.discountCode ? ` (${order.discountCode})` : ''}: -$${order.discountAmount.toFixed(2)}</div>` : ''}
+            ${order.discountAmount && order.discountAmount > 0 ? `<div style="color: #2e7d32;">Discount${order.discountCode ? ` (${escapeHtml(order.discountCode)})` : ''}: -$${order.discountAmount.toFixed(2)}</div>` : ''}
             <div style="font-size: 16px; font-weight: 700; color: #1f2e44; margin-top: 4px;">Total: $${order.total.toFixed(2)}</div>
           </div>
 
@@ -507,11 +532,11 @@ export async function sendOrderShippedEmail(
       [
         heading('Your order is on the way!') +
           paragraph(
-            `Hi ${name}, great news — your order <strong>#${shortId}</strong> just shipped! Use the tracking number below to follow it to your door.`,
+            `Hi ${escapeHtml(name)}, great news — your order <strong>#${shortId}</strong> just shipped! Use the tracking number below to follow it to your door.`,
           ),
         trackingPanel('YOUR TRACKING NUMBER', order.trackingNumber),
         subheading("What's in this shipment") +
-          list(order.items.map((i) => `${i.name} <span style="color:${COCOA_SOFT};white-space:nowrap;">× ${i.quantity}</span>`)),
+          list(order.items.map((i) => `${escapeHtml(i.name)} <span style="color:${COCOA_SOFT};white-space:nowrap;">× ${i.quantity}</span>`)),
         button(`${shopUrl}/account`, 'View Order Details'),
         contactLine('Questions about your delivery? Contact us at'),
       ],
@@ -545,7 +570,7 @@ export async function sendAdminCancellationRequestEmail(payload: {
   await deliver(client, 'sendAdminCancellationRequestEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: adminEmail,
-    subject: `Cancellation Request - Order #${shortId} from ${payload.customerName}`,
+    subject: `Cancellation Request - Order #${shortId} from ${singleLine(payload.customerName)}`,
     html: `
       <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #fff;">
         <div style="background: #b91c1c; padding: 16px 24px;">
@@ -559,13 +584,13 @@ export async function sendAdminCancellationRequestEmail(payload: {
           <div style="background: #fef2f2; border-left: 4px solid #b91c1c; padding: 12px 16px; margin-bottom: 20px;">
             <div style="font-size: 13px; color: #666;">Order ID</div>
             <div style="font-size: 18px; font-weight: 700; color: #1f2e44; letter-spacing: 1px;">#${shortId}</div>
-            <div style="font-size: 12px; color: #888; margin-top: 4px;">Status when requested: <strong>${payload.orderStatus}</strong> &nbsp;|&nbsp; Total: $${payload.orderTotal.toFixed(2)}</div>
+            <div style="font-size: 12px; color: #888; margin-top: 4px;">Status when requested: <strong>${escapeHtml(payload.orderStatus)}</strong> &nbsp;|&nbsp; Total: $${payload.orderTotal.toFixed(2)}</div>
           </div>
 
           <h3 style="color: #1f2e44; font-size: 14px; margin: 16px 0 6px;">Customer</h3>
           <p style="margin: 0; font-size: 14px; color: #333;">
-            ${payload.customerName}<br/>
-            <a href="mailto:${payload.customerEmail}" style="color: #D4B28C;">${payload.customerEmail}</a>
+            ${escapeHtml(payload.customerName)}<br/>
+            <a href="mailto:${escapeHtml(payload.customerEmail)}" style="color: #D4B28C;">${escapeHtml(payload.customerEmail)}</a>
           </p>
 
           <h3 style="color: #1f2e44; font-size: 14px; margin: 16px 0 6px;">Reason from customer</h3>
@@ -643,7 +668,7 @@ export async function sendOrderCancellationResultEmail(
     subject: `${r.title} - Order #${shortId}`,
     html: customerEmail([
       heading(r.title) +
-        paragraph(`Hi ${name}, we've processed your cancellation request for order <strong>#${shortId}</strong>.`),
+        paragraph(`Hi ${escapeHtml(name)}, we've processed your cancellation request for order <strong>#${shortId}</strong>.`),
       panel(paragraph(r.body)),
       ...(payload.adminNote
         ? [
@@ -658,10 +683,6 @@ export async function sendOrderCancellationResultEmail(
       contactLine('Questions? Contact us at'),
     ]),
   })
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
 export async function sendQuizGiftEmail(email: string, name: string, giftName: string): Promise<void> {
@@ -679,10 +700,10 @@ export async function sendQuizGiftEmail(email: string, name: string, giftName: s
     subject: 'Your Free Gift is Waiting!',
     html: customerEmail(
       [
-        heading(`Hi ${name}!`) +
+        heading(`Hi ${escapeHtml(name)}!`) +
           paragraph("Thanks for completing our Pet Quiz! We've added a special free gift to your cart:"),
         panel(
-          `<p style="margin:0 0 6px;font-family:${SERIF};font-size:24px;line-height:1.3;color:${COCOA};">${giftName}</p>
+          `<p style="margin:0 0 6px;font-family:${SERIF};font-size:24px;line-height:1.3;color:${COCOA};">${escapeHtml(giftName)}</p>
           <p style="${TEXT}font-size:14px;">FREE with any purchase of $10 or more</p>`,
           'center',
         ),
@@ -739,13 +760,13 @@ export async function sendShippingNotificationEmail(
       [
         heading('Your order is on the way') +
           paragraph(
-            `Hi ${name},<br>Good news — order <strong>#${shortId}</strong> has shipped via <strong>${carrierUpper}</strong>.`,
+            `Hi ${escapeHtml(name)},<br>Good news — order <strong>#${shortId}</strong> has shipped via <strong>${escapeHtml(carrierUpper)}</strong>.`,
           ),
         trackingPanel(
           'Tracking number',
           data.trackingNumber,
           data.estimatedDelivery
-            ? `<p style="${SMALL}margin-top:8px;">Estimated delivery: <strong>${data.estimatedDelivery}</strong></p>`
+            ? `<p style="${SMALL}margin-top:8px;">Estimated delivery: <strong>${escapeHtml(data.estimatedDelivery)}</strong></p>`
             : '',
         ),
         button(data.trackingUrl, 'Track Package →'),
@@ -785,14 +806,12 @@ export async function sendContactFormEmail(msg: {
   }
 
   const topic = CONTACT_TOPIC_LABELS[msg.topic] || msg.topic
-  // A subject is a single line.
-  const subjectName = msg.name.replace(/[\r\n]+/g, ' ')
 
   await deliver(client, 'sendContactFormEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: adminEmail,
     replyTo: msg.email,
-    subject: `Contact form: ${topic} — ${subjectName}`,
+    subject: `Contact form: ${topic} — ${singleLine(msg.name)}`,
     html: `
       <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #fff;">
         <div style="background: #1f2e44; padding: 16px 24px;">

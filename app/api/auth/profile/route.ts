@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db'
 import { jwtVerify } from 'jose'
 import { z } from 'zod'
 import { getJwtSecret } from '@/lib/jwt'
+import { fullNameSchema } from '@/lib/validations/user'
 
 async function getUser(request: NextRequest) {
   const cookieHeader = request.headers.get('cookie')
@@ -21,7 +22,7 @@ async function getUser(request: NextRequest) {
 }
 
 const updateSchema = z.object({
-  fullName: z.string().min(1).optional(),
+  fullName: fullNameSchema.optional(),
   phone: z.string().optional(),
   gender: z.string().optional(),
   birthday: z.string().optional(),
