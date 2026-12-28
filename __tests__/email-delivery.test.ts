@@ -18,8 +18,13 @@ vi.mock('resend', () => ({
 import {
   sendAdminCancellationRequestEmail,
   sendContactFormEmail,
+  sendFirstOrderPerkEmail,
   sendNewsletterWelcomeEmail,
   sendOrderCancellationResultEmail,
+  sendOrderConfirmationEmail,
+  sendOrderShippedEmail,
+  sendPasswordResetEmail,
+  sendQuizGiftEmail,
   sendShippingNotificationEmail,
   sendVerificationEmail,
 } from '@/lib/email'
@@ -114,6 +119,60 @@ describe('customer emails', () => {
   })
 })
 
+describe('the look of customer emails', () => {
+  const to = 'customer@example.com'
+  const orderId = 'order_12345678'
+  const order = {
+    orderId,
+    items: [{ name: 'Rope Ball', quantity: 2, price: 8 }],
+    subtotal: 16,
+    shipping: 5.34,
+    tax: 0.96,
+    discountAmount: 1.6,
+    discountCode: 'PAWS',
+    total: 20.7,
+    shippingAddress: { fullName: 'Jane Doe', street: '1 Main St', city: 'Arlington', state: 'VA', zip: '22202' },
+  }
+
+  it.each<[string, () => Promise<void>]>([
+    ['verification', () => sendVerificationEmail(to, 'Jane', '123456')],
+    ['password reset', () => sendPasswordResetEmail(to, 'Jane', 'token')],
+    ['first-order welcome', () => sendFirstOrderPerkEmail(to, 'Jane', 'welcome')],
+    ['first-order reminder', () => sendFirstOrderPerkEmail(to, 'Jane', 'reminder')],
+    ['newsletter welcome', () => sendNewsletterWelcomeEmail(to)],
+    ['order confirmation', () => sendOrderConfirmationEmail(to, 'Jane', order)],
+    ['order shipped', () => sendOrderShippedEmail(to, 'Jane', { orderId, trackingNumber: '9400', items: order.items })],
+    ['shipping notification', () => sendShippingNotificationEmail(to, 'Jane', { orderId, carrier: 'usps', trackingNumber: '9400', trackingUrl: 'https://example.com/t' })],
+    ['cancellation result', () => sendOrderCancellationResultEmail(to, 'Jane', { orderId, resolution: 'full_refund', refundAmount: 20.7, adminNote: 'Sorry.', orderTotal: 20.7 })],
+    ['quiz gift', () => sendQuizGiftEmail(to, 'Jane', 'Rope Ball')],
+  ])('%s: storefront palette, no emoji, nothing Outlook cannot lay out', async (_name, send) => {
+    await send()
+    const { subject, html } = lastPayload()
+    expect(html).toContain('/brand/email-logo.png')
+    expect(html).toContain('Love for every paw.')
+    // the old navy and gold
+    expect(html).not.toMatch(/#1f2e44|#D4B28C/i)
+    expect(html).not.toMatch(/gradient\(|display:\s*flex/i)
+    expect(subject + html).not.toMatch(/\p{Extended_Pictographic}/u)
+    expect(html).not.toMatch(/undefined|\[object/)
+  })
+
+  it('the order confirmation shows every amount', async () => {
+    await sendOrderConfirmationEmail(to, 'Jane', order)
+    const text = lastPayload().html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    expect(text).toContain('Rope Ball 2 $16.00')
+    expect(text).toContain('Subtotal $16.00 Shipping $5.34 Tax $0.96 Discount (PAWS) -$1.60 Total $20.70')
+    expect(text).toContain('Jane Doe 1 Main St Arlington, VA 22202')
+  })
+
+  it('leaves the discount line out when there is none, and says FREE for free shipping', async () => {
+    await sendOrderConfirmationEmail(to, 'Jane', { ...order, discountAmount: 0, discountCode: null, shipping: 0 })
+    const { html } = lastPayload()
+    expect(html).not.toContain('Discount')
+    expect(html).toContain('FREE')
+  })
+})
+
 describe('cancellation emails', () => {
   it('tell the admin that confirming in the admin sends the refund — not to refund by hand in Stripe', async () => {
     await sendAdminCancellationRequestEmail({
@@ -141,6 +200,13 @@ describe('cancellation emails', () => {
 
     await sendOrderCancellationResultEmail('jane@example.com', 'Jane', { ...result, adminNote: null })
     expect(lastPayload().html).not.toContain('Note from our team')
+  })
+
+  it('keep the line breaks of the note and escape it', async () => {
+    await sendOrderCancellationResultEmail('jane@example.com', 'Jane', {
+      orderId: 'order_12345678', resolution: 'other', refundAmount: 0, orderTotal: 34.98, adminNote: 'Hi Jane,\r\n<b>Sorry</b>\nPawLL',
+    })
+    expect(lastPayload().html).toContain('Hi Jane,<br>&lt;b&gt;Sorry&lt;/b&gt;<br>PawLL')
   })
 
   // The message box in the admin form starts empty, so a refusal can go out
