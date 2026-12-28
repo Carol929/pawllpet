@@ -35,9 +35,9 @@ export function buildLlmsTxt(args: { siteUrl: string; products: LlmsProduct[]; p
   const lines = [
     '# PawLL Pet',
     '',
-    '> PawLL (pawllpet.com) is a small US pet brand based in Arlington, Virginia. It sells toys, collars, leashes, beds and walk essentials for dogs and cats, and pledges 1% of every order to animal shelters and rescues.',
+    '> PawLL (pawllpet.com) is a small US pet brand. It sells toys, collars, leashes, beds and walk essentials for dogs and cats, and pledges 1% of every order to animal shelters and rescues.',
     '',
-    `Orders ship from Arlington, VA to the contiguous United States only (no Alaska, Hawaii, PO Box or APO/FPO addresses). Standard shipping is free on orders of $${FREE_STANDARD_THRESHOLD} or more, and pet beds and caves always ship free on standard; other shipping is quoted from live carrier rates at checkout. New customers get 10% off a first order of $50 or more, applied automatically at checkout. An account is required to check out.`,
+    `Orders ship to the contiguous United States only (no Alaska, Hawaii, PO Box or APO/FPO addresses). Standard shipping is free on orders of $${FREE_STANDARD_THRESHOLD} or more, and pet beds and caves always ship free on standard; other shipping is quoted from live carrier rates at checkout. New customers get 10% off a first order of $50 or more, applied automatically at checkout. An account is required to check out.`,
     '',
     '## Products',
     '',

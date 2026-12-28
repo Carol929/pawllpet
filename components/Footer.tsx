@@ -106,7 +106,7 @@ export default function Footer() {
         </div>
 
         <div className="footer-brand">
-          <Image src="/brand/pawll-cream.svg" alt="PawLL" width={1195} height={380} className="footer-logo" />
+          <span className="footer-logo"><Image src="/brand/pawll-logo.png" alt="PawLL" width={74} height={74} /></span>
           <p>Love for every paw.</p>
           <div className="footer-social">
             <a href="https://www.instagram.com/pawllpet" target="_blank" rel="noreferrer" aria-label="Instagram"><InstagramIcon /></a>

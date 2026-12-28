@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // metadata lives on this thin layout (same pattern as app/giving/layout.tsx).
 export const metadata: Metadata = {
   title: 'Where to Buy',
-  description: 'PawLL is sold online at pawllpet.com and on TikTok Shop (@pawllpet). We ship from Arlington, VA to the contiguous United States.',
+  description: 'PawLL is sold online at pawllpet.com and on TikTok Shop (@pawllpet). We ship to the contiguous United States.',
   alternates: { canonical: '/store-locator' },
 }
 

@@ -148,7 +148,7 @@ describe('the look of customer emails', () => {
   ])('%s: storefront palette, no emoji, nothing Outlook cannot lay out', async (_name, send) => {
     await send()
     const { subject, html } = lastPayload()
-    expect(html).toContain('/brand/email-logo.png')
+    expect(html).toContain('/brand/email-logo-colour.png')
     expect(html).toContain('Love for every paw.')
     // the old navy and gold
     expect(html).not.toMatch(/#1f2e44|#D4B28C/i)

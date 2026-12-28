@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, HandHeart, MapPin, RefreshCw, Truck } from 'lucide-react'
+import { ArrowRight, HandHeart, Package, RefreshCw, Truck } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 import { Reveal } from '@/components/Reveal'
 
@@ -29,7 +29,7 @@ export function TrustBar() {
   const items = [
     { icon: Truck, en: 'Free shipping over $35', zh: '满 $35 免运费' },
     { icon: RefreshCw, en: '30-day exchanges', zh: '30 天内可换货' },
-    { icon: MapPin, en: 'Ships from Arlington, Virginia', zh: '弗吉尼亚州阿灵顿发货' },
+    { icon: Package, en: 'Usually arrives in 2\u2060–\u20607 business days', zh: '通常 2–7 个工作日送达' },
     { icon: HandHeart, en: '1% pledged to animal rescues', zh: '1% 承诺捐给动物救助' },
   ]
   return (
@@ -115,7 +115,7 @@ export function StoryBand() {
           <Image src="/lifestyle/shock-leash.jpg" alt={zh ? '主人牵着金毛在公园散步' : 'Golden retriever on a walk in the park'} fill sizes="(max-width: 900px) 100vw, 50vw" />
         </div>
         <div className="split-text">
-          <h2>{zh ? '一个来自弗吉尼亚的小品牌' : 'A small pet brand from Arlington, Virginia'}</h2>
+          <h2>{zh ? '一个小小的宠物用品品牌' : 'A small brand for dogs and cats'}</h2>
           <p>
             {zh
               ? '我们的产品不多，但每一件都尽量写清楚：用什么材料、多大尺寸、适合哪些宠物。天然羊毛做的球，竹柄逗猫棒，还有陪你们每天出门的项圈和牵引绳。'
@@ -148,7 +148,7 @@ export function GivingBand() {
           <figure className="giving-photos">
             <span><Image src="/shelter/shelter-cats-1.jpg" alt={zh ? 'Homeward Trails 救助站的猫咪' : 'Cats at Homeward Trails Animal Rescue'} fill sizes="(max-width: 900px) 60vw, 28vw" /></span>
             <span><Image src="/shelter/shelter-cats-2.jpg" alt={zh ? 'Homeward Trails 的猫咪在玩耍' : 'A cat playing at Homeward Trails'} fill sizes="(max-width: 900px) 40vw, 20vw" /></span>
-            <figcaption>{zh ? '在弗吉尼亚州 Homeward Trails 动物救助站拍摄' : 'Photographed at Homeward Trails Animal Rescue, Virginia'}</figcaption>
+            <figcaption>{zh ? '在 Homeward Trails 动物救助站拍摄' : 'Photographed at Homeward Trails Animal Rescue'}</figcaption>
           </figure>
         </Reveal>
       </div>

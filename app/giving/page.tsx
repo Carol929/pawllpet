@@ -63,7 +63,7 @@ export default function GivingPage() {
           <figure className="giving-photos">
             <span><Image src="/shelter/shelter-cats-1.jpg" alt={en ? 'Two shelter cats with feather toys' : '两只玩羽毛玩具的收容所猫咪'} fill priority sizes="(max-width: 900px) 60vw, 28vw" /></span>
             <span><Image src="/shelter/shelter-cats-2.jpg" alt={en ? 'A shelter cat with a felt ball' : '玩毛毡球的收容所猫咪'} fill priority sizes="(max-width: 900px) 40vw, 20vw" /></span>
-            <figcaption>{en ? 'Photographed at Homeward Trails Animal Rescue, Virginia' : '在弗吉尼亚州 Homeward Trails 动物救助站拍摄'}</figcaption>
+            <figcaption>{en ? 'Photographed at Homeward Trails Animal Rescue' : '在 Homeward Trails 动物救助站拍摄'}</figcaption>
           </figure>
         </div>
       </section>

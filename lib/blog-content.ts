@@ -198,7 +198,7 @@ export const blogArticles: BlogArticle[] = [
     readMinutes: 5,
     intro: [
       'The best pet gifts are the ones that get used on an ordinary Tuesday in February. So this guide skips the costumes and novelty treats and sticks to things that earn a spot in the daily routine: a toy that survives more than one afternoon, a leash that makes walks easier, a bed that becomes "their" place.',
-      'Everything below ships from our small warehouse in Arlington, Virginia. For delivery before Christmas, the Postal Service recommends that Ground Advantage packages be mailed by December 17 — so please order by Monday, December 14 to leave us time to pack.',
+      'Everything below ships from our small warehouse. For delivery before Christmas, the Postal Service recommends that Ground Advantage packages be mailed by December 17 — so please order by Monday, December 14 to leave us time to pack.',
     ],
     sections: [
       {

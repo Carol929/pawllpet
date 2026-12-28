@@ -47,7 +47,7 @@ export const collections: Collection[] = [
     intro:
       'Fetch, tug, and chew toys for dogs: TPR flying discs, bones, and pull rings, a rope ball with a reflective nylon rope, lightweight foam balls, and natural wool balls. Mix a few shapes and textures to keep playtime interesting.',
     metaDescription:
-      'Shop PawLL dog toys: TPR flying discs, bones and pull rings, rope balls, foam balls, and wool balls. Ships from Arlington, VA — free standard shipping over $35.',
+      'Shop PawLL dog toys: TPR flying discs, bones and pull rings, rope balls, foam balls, and wool balls. Free standard shipping over $35.',
     matches: (p) => isToy(p) && forDogs(p),
   },
   {
@@ -83,7 +83,7 @@ export const collections: Collection[] = [
     intro:
       'Soft places to nap: a plush calming bed with raised edges and an anti-slip bottom, and a semi-enclosed fleece cave for pets who like to hide away.',
     metaDescription:
-      'Shop PawLL pet beds: a plush calming bed with an anti-slip bottom and a semi-enclosed fleece cave for cats and dogs. Ships from Arlington, VA.',
+      'Shop PawLL pet beds: a plush calming bed with an anti-slip bottom and a semi-enclosed fleece cave for cats and dogs. Free standard shipping.',
     matches: (p) => hasCategory(p, 'beds'),
   },
   {
@@ -107,7 +107,7 @@ export const collections: Collection[] = [
     intro:
       'Small treats for the dogs and cats on your list — toys and walk gear with options under $15. Add a few to one order to reach free standard shipping at $35.',
     metaDescription:
-      'Pet gifts under $15 from PawLL: dog and cat toys, waste bags, and walk gear. Stocking stuffers that ship from Arlington, VA.',
+      'Pet gifts under $15 from PawLL: dog and cat toys, waste bags, and walk gear. Easy stocking stuffers for dogs and cats.',
     matches: (p) => p.price > 0 && p.price < 15,
   },
 ]
