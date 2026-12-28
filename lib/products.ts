@@ -154,17 +154,11 @@ export async function getProducts(filters?: {
   if (filters?.isBestSeller) where.isBestSeller = true
   if (filters?.isDrop) where.isDrop = true
   if (filters?.isBundle) where.isBundle = true
-  if (filters?.minPrice !== undefined || filters?.maxPrice !== undefined) {
-    where.price = {
-      ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
-      ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
-    }
-  }
 
+  // The orders the database can produce on its own. Price and rating are not
+  // among them — see below.
   let orderBy: Record<string, string> = { createdAt: 'desc' }
   switch (filters?.sortBy) {
-    case 'price_asc': orderBy = { price: 'asc' }; break
-    case 'price_desc': orderBy = { price: 'desc' }; break
     case 'newest': orderBy = { createdAt: 'desc' }; break
     case 'name': orderBy = { name: 'asc' }; break
   }
@@ -175,16 +169,35 @@ export async function getProducts(filters?: {
 
   const include = filters?.full ? fullInclude : listInclude
 
-  // "Top rated" cannot be sorted by the database: the rating shoppers see is
-  // worked out from buyers' reviews, not read from a column. So read every
-  // match (newest first, which is how ties stay ordered), rate them, then sort
-  // and page here. The catalog is a few dozen products.
-  if (filters?.sortBy === 'rating') {
-    const matches = await prisma.product.findMany({ where, include, orderBy: { createdAt: 'desc' } })
-    const rated = (await forStorefront(matches.map(toProductDTO))).sort((a, b) => b.rating - a.rating)
+  // Neither the price nor the rating a shopper sees is a column the database
+  // can sort or filter on:
+  // - products.price is 0 for most products sold in options (their prices are
+  //   on the variant rows), and the storefront shows the lowest option's price
+  //   instead (toProductDTO). Sorting and filtering on the column put an $80
+  //   cave first under "Price: Low to High" and inside "max $15", and left
+  //   "min $50" empty.
+  // - the rating is worked out from buyers' reviews (lib/reviews.ts).
+  // So for those, read every match in the order the database can give (which
+  // is how ties stay ordered), work out the shown price and rating, then
+  // filter, sort and page here. The catalog is a few dozen products.
+  // A bound that is not a number ("?minPrice=abc") is no bound at all.
+  const bound = (value: number | undefined) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
+  const minPrice = bound(filters?.minPrice)
+  const maxPrice = bound(filters?.maxPrice)
+  const sortBy = filters?.sortBy
+  const sortsByShownValue = sortBy === 'price_asc' || sortBy === 'price_desc' || sortBy === 'rating'
+  if (sortsByShownValue || minPrice !== undefined || maxPrice !== undefined) {
+    const matches = await prisma.product.findMany({ where, include, orderBy })
+    const inRange = matches
+      .map(toProductDTO)
+      .filter((product) => (minPrice === undefined || product.price >= minPrice) && (maxPrice === undefined || product.price <= maxPrice))
+    const listed = await forStorefront(inRange)
+    if (sortBy === 'price_asc') listed.sort((a, b) => a.price - b.price)
+    else if (sortBy === 'price_desc') listed.sort((a, b) => b.price - a.price)
+    else if (sortBy === 'rating') listed.sort((a, b) => b.rating - a.rating)
     const start = skip ?? 0
-    const page = pageSize ? rated.slice(start, start + pageSize) : rated
-    return { products: page, total: needsCount ? rated.length : page.length }
+    const page = pageSize ? listed.slice(start, start + pageSize) : listed
+    return { products: page, total: needsCount ? listed.length : page.length }
   }
 
   const findPromise = prisma.product.findMany({
