@@ -26,11 +26,14 @@ export const metadata: Metadata = {
   authors: [{ name: 'PawLL Pet' }],
   creator: 'PawLL LLC',
   metadataBase: new URL(siteUrl),
-  // Google Search Console ownership check without touching DNS — set the env
-  // var to the code from the "HTML tag" verification method.
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  verification: {
+    // Google Search Console ownership check without touching DNS: set the env
+    // var to the code from the "HTML tag" verification method.
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+    // Pinterest claim (business account "PawLL"). Public by design. Removing it
+    // unclaims the site and stops the RSS and catalog Pins.
+    other: { 'p:domain_verify': 'b85805a2feee297fd9a18b5f37da4e11' },
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
