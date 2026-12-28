@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
 import { XCircle } from 'lucide-react'
 
+// Stored on the order as its cancellation reason.
+const CHECKOUT_CANCEL_REASON = 'Checkout cancelled by customer'
+
 function CancelContent() {
   const { locale } = useLocale()
   const searchParams = useSearchParams()
@@ -14,8 +17,14 @@ function CancelContent() {
 
   useEffect(() => {
     if (!orderId) return
-    // Attempt to cancel the pending order immediately
-    fetch(`/api/orders/${orderId}/cancel`, { method: 'POST' })
+    // Cancel the unpaid order right away instead of leaving it to Stripe's
+    // 30-minute session expiry. The API requires a reason. onlyIfPending keeps a
+    // reload of this page after the order was paid from asking to cancel it.
+    fetch(`/api/orders/${orderId}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: CHECKOUT_CANCEL_REASON, onlyIfPending: true }),
+    })
       .then(r => r.json())
       .then(data => {
         if (data.status === 'cancelled') setCancelled(true)

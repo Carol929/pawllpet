@@ -81,7 +81,9 @@ export default function AdminOrders() {
     setTrackingInput(o.trackingNumber || '')
     setResolution(o.resolution || 'full_refund')
     setRefundAmountInput(o.refundAmount != null ? o.refundAmount.toFixed(2) : o.total.toFixed(2))
-    setAdminNoteInput(o.adminNote || '')
+    // Always empty: this box is the message for the customer's email. The
+    // order's internal note (o.adminNote) is shown above the form, never in it.
+    setAdminNoteInput('')
     setAdminReasonInput('')
     setRestockChoice('auto')
     setCancelError(null)
@@ -196,12 +198,16 @@ export default function AdminOrders() {
                   <div style={{ background: '#fff', padding: '.5rem', borderRadius: 6, marginTop: '.3rem', whiteSpace: 'pre-wrap' }}>{selected.cancellationReason}</div>
                 </div>
               )}
-              {selected.adminNote && (
-                <div style={{ marginTop: '.5rem' }}>
-                  <strong>Admin note:</strong>
-                  <div style={{ background: '#fff', padding: '.5rem', borderRadius: 6, marginTop: '.3rem', whiteSpace: 'pre-wrap' }}>{selected.adminNote}</div>
-                </div>
-              )}
+            </div>
+          )}
+
+          {/* Internal note: payment-time warnings (oversold, label purchase failed) and, once cancelled,
+              what the customer was told and what happened to stock. Shown for every order, since it is
+              no longer copied into the cancellation form below. */}
+          {selected.adminNote && (
+            <div style={{ background: '#fffbeb', borderLeft: '4px solid #d97706', borderRadius: 8, padding: '1rem', margin: '1rem 0', fontSize: '.9rem' }}>
+              <strong>Internal note</strong> <span style={{ color: '#666', fontSize: '.8rem' }}>— never shown or sent to the customer</span>
+              <div style={{ background: '#fff', padding: '.5rem', borderRadius: 6, marginTop: '.3rem', whiteSpace: 'pre-wrap' }}>{selected.adminNote}</div>
             </div>
           )}
 
@@ -320,20 +326,25 @@ export default function AdminOrders() {
                       disabled={updating}
                     />
                     <p style={{ fontSize: '.75rem', color: '#666', margin: '.3rem 0 0' }}>
-                      Refund must be issued manually in Stripe Dashboard. This is for record-keeping only.
+                      Confirming sends this amount back to the customer through Stripe — do not refund it again in the
+                      Stripe Dashboard. Enter 0 to cancel without refunding (for example, if you already refunded in Stripe).
                     </p>
                   </div>
 
                   <div style={{ marginBottom: '.75rem' }}>
-                    <label style={{ display: 'block', fontSize: '.85rem', fontWeight: 600, marginBottom: '.3rem' }}>Admin note (sent to customer)</label>
+                    <label style={{ display: 'block', fontSize: '.85rem', fontWeight: 600, marginBottom: '.3rem' }}>Message to the customer (optional)</label>
                     <textarea
                       value={adminNoteInput}
                       onChange={e => setAdminNoteInput(e.target.value)}
                       rows={3}
-                      placeholder="Optional message included in the customer's email"
+                      placeholder="Appears in the cancellation email as a note from our team"
                       style={{ width: '100%', padding: '.5rem', border: '1px solid #d1d5db', borderRadius: 6, fontSize: '.85rem', fontFamily: 'inherit' }}
                       disabled={updating}
                     />
+                    <p style={{ fontSize: '.75rem', color: '#666', margin: '.3rem 0 0' }}>
+                      Only what you type here goes into the customer&apos;s cancellation email; leave it empty to send no
+                      message. The internal note on the order is never sent.
+                    </p>
                   </div>
 
                   {/* An unpaid order never came off the shelf, so there is nothing to choose. */}

@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireUser } from '@/lib/user-auth'
+import { customerOrderSelect } from '@/lib/customer-order'
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
 
   const order = await prisma.order.findFirst({
     where: { id: params.id, userId: authResult.userId },
-    include: { items: true },
+    // Customer-facing columns only — never the whole row (lib/customer-order.ts).
+    select: customerOrderSelect,
   })
 
   if (!order) return NextResponse.json({ error: 'Not found' }, { status: 404 })

@@ -17,10 +17,10 @@ vi.mock('@/lib/db', () => ({ prisma: db }))
 // Import AFTER mocking
 import {
   applyRestock,
+  cancellationNote,
   decideRestock,
   hadStockTroubleAtPayment,
   hasShipped,
-  joinNotes,
   paymentStockNote,
   planRestock,
   restockNote,
@@ -369,15 +369,43 @@ describe('restockNote', () => {
   })
 })
 
-describe('joinNotes', () => {
-  it('puts the stock line under the admin’s own note', () => {
-    expect(joinNotes(' Sorry about that! ', 'Stock put back: 1 × A.')).toBe('Sorry about that!\nStock put back: 1 × A.')
+describe('cancellationNote', () => {
+  const oversold = paymentStockNote.oversold('Wool Cat/Dog Balls - Single Ball', 2)
+
+  it('keeps what was on the order, then what the customer was told, then the stock line', () => {
+    expect(cancellationNote(oversold, ' Sorry about that! ', 'Stock put back: 1 × A.')).toBe(
+      `${oversold}\nMessage to the customer: Sorry about that!\nStock put back: 1 × A.`,
+    )
   })
 
-  it('copes with either part missing', () => {
-    expect(joinNotes(null, 'Stock put back: 1 × A.')).toBe('Stock put back: 1 × A.')
-    expect(joinNotes('Sorry about that!', null)).toBe('Sorry about that!')
-    expect(joinNotes(null, null)).toBeNull()
-    expect(joinNotes('   ', null)).toBeNull()
+  it('does not lose the existing note when nothing is written for the customer', () => {
+    expect(cancellationNote(oversold, null, 'Stock put back: 1 × A.')).toBe(`${oversold}\nStock put back: 1 × A.`)
+    expect(cancellationNote(oversold, '   ', null)).toBe(oversold)
+  })
+
+  it('marks the customer’s message so the lines around it are not mistaken for something they saw', () => {
+    expect(cancellationNote(null, 'Refunded in full.', null)).toBe('Message to the customer: Refunded in full.')
+  })
+
+  it('copes with every part missing', () => {
+    expect(cancellationNote(null, null, 'Stock put back: 1 × A.')).toBe('Stock put back: 1 × A.')
+    expect(cancellationNote(null, null, null)).toBeNull()
+    expect(cancellationNote('  ', undefined, null)).toBeNull()
+  })
+
+  it('shortens an overlong message in the stored copy instead of growing without limit', () => {
+    const note = cancellationNote('Shippo label purchase failed: timeout', 'x'.repeat(5000), 'Stock put back: 1 × A.') ?? ''
+    const [kept, sent, stock] = note.split('\n')
+    expect(kept).toBe('Shippo label purchase failed: timeout')
+    expect(sent.length).toBe(700)
+    expect(sent.startsWith('Message to the customer: xxx')).toBe(true)
+    expect(sent.endsWith('…')).toBe(true)
+    expect(stock).toBe('Stock put back: 1 × A.')
+  })
+
+  it('keeps a payment note of the length the webhook writes (900 characters) whole', () => {
+    const long = 'n'.repeat(900)
+    expect(cancellationNote(long, null, null)).toBe(long)
+    expect((cancellationNote('n'.repeat(1200), null, null) ?? '').length).toBe(900)
   })
 })

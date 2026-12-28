@@ -217,7 +217,7 @@ const KEEP_NOTES: Record<KeepReason, (lines: string) => string> = {
 }
 
 const NOTE_LIMIT = 700
-const clip = (text: string) => (text.length > NOTE_LIMIT ? `${text.slice(0, NOTE_LIMIT - 1)}…` : text)
+const clip = (text: string, limit = NOTE_LIMIT) => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text)
 
 /** The line for the admin note, or null when there is nothing to say. */
 export function restockNote(verdict: RestockVerdict, items: RestockItem[], outcome: RestockOutcome | null): string | null {
@@ -232,7 +232,30 @@ export function restockNote(verdict: RestockVerdict, items: RestockItem[], outco
   return parts.length > 0 ? clip(parts.join(' ')) : null
 }
 
-/** The admin's own note first, the stock line under it. */
-export function joinNotes(base: string | null | undefined, extra: string | null): string | null {
-  return [base?.trim(), extra].filter(Boolean).join('\n') || null
+/**
+ * How the message written for the customer is marked inside the internal note.
+ * "Message to", not "sent to": the note is saved before the email goes out.
+ */
+export const TO_CUSTOMER = 'Message to the customer: '
+
+// The payment webhook caps what it writes at 900 characters; keep all of that.
+const EXISTING_NOTE_LIMIT = 900
+
+/**
+ * The internal note of an order once it is cancelled, one part per line:
+ * what was already on it (payment-time warnings stay on record), what the
+ * customer was told in the cancellation email, and the stock line.
+ *
+ * This note is never sent to anyone. The customer's email takes its message
+ * straight from the request; the copy kept here is marked so nobody mistakes
+ * the lines around it for something the customer saw.
+ */
+export function cancellationNote(
+  existing: string | null | undefined,
+  toCustomer: string | null | undefined,
+  stock: string | null,
+): string | null {
+  const kept = existing?.trim() ? clip(existing.trim(), EXISTING_NOTE_LIMIT) : null
+  const message = toCustomer?.trim() ? clip(`${TO_CUSTOMER}${toCustomer.trim()}`) : null
+  return [kept, message, stock].filter(Boolean).join('\n') || null
 }
