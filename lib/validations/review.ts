@@ -6,7 +6,7 @@ const RATING_MESSAGE = 'Rating must be a whole number from 1 to 5.'
 /** Optional text: trimmed, capped, and null when left empty. */
 const optionalText = (label: string, max: number) =>
   z
-    .string({ invalid_type_error: `${label} must be text.` })
+    .string({ error: `${label} must be text.` })
     .trim()
     .max(max, `${label} must be ${max.toLocaleString('en-US')} characters or fewer.`)
     .nullish()
@@ -15,7 +15,7 @@ const optionalText = (label: string, max: number) =>
 /** What POST /api/products/[slug]/reviews accepts. Who may post is lib/reviews.ts. */
 export const reviewInputSchema = z.object({
   rating: z
-    .number({ required_error: RATING_MESSAGE, invalid_type_error: RATING_MESSAGE })
+    .number({ error: RATING_MESSAGE })
     .int(RATING_MESSAGE)
     .min(1, RATING_MESSAGE)
     .max(5, RATING_MESSAGE),
