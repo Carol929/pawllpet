@@ -2,6 +2,13 @@
 // (separated from lib/products.ts which imports Prisma)
 
 export const blogPosts = [
+  { slug: 'how-to-use-a-slip-lead', title: 'How to Use a Slip Lead Correctly', excerpt: 'Which way round the loop goes, where it sits on the neck, and a two-second test to check it releases. Plus the dogs who should wear a harness instead.', date: '2026-12-27' },
+  { slug: 'bungee-dog-leash-pros-and-cons', title: 'Bungee Dog Leash: Pros, Cons & Who It Suits', excerpt: 'A stretchy leash softens sudden pulls but costs you some control. When a bungee leash beats a regular one, when it does not, and how to go hands-free.', date: '2026-12-27' },
+  { slug: 'how-long-to-play-with-your-cat', title: 'How Long Should You Play With Your Cat Each Day?', excerpt: 'Two or three sessions of 10 to 15 minutes suit most adult cats. How to move a wand toy like prey, when to stop, and signs your cat wants more play.', date: '2026-12-27' },
+  { slug: 'how-to-tire-out-a-dog-indoors', title: 'How to Tire Out a Dog Indoors: 9 Ideas', excerpt: 'Nine indoor games for rainy days and icy sidewalks, from hallway fetch to box searches, plus a 20-minute routine that takes a dog from busy to sleepy.', date: '2026-12-27' },
+  { slug: 'how-to-clean-dog-toys', title: 'How to Clean Dog Toys: Rubber, Rope & Plush', excerpt: 'How to wash rubber, plush, rope, and wool dog toys, how often to do it, which cleaners to avoid, and when it is time to throw a toy away.', date: '2026-12-27' },
+  { slug: 'how-to-teach-a-dog-to-fetch', title: 'How to Teach a Dog to Fetch and Bring It Back', excerpt: 'Most dogs chase; fewer bring it back. Teach fetch in four short steps, starting with “drop it”, with fixes for keep-away and dogs who lose interest.', date: '2026-12-27' },
+  { slug: 'how-to-wash-a-dog-collar-and-leash', title: 'How to Wash a Dog Collar and Leash', excerpt: 'Get the smell out of nylon, velvet, and rope collars and leashes: what to soak, what to spot-clean, and whether the washing machine is safe.', date: '2026-12-27' },
   { slug: 'building-a-pet-routine', title: 'Build a Better Pet Routine in 15 Minutes', excerpt: 'The 5-5-5 framework: three small daily rituals that lower stress, curb destructive habits, and fit inside a busy schedule.', date: '2026-08-12' },
   { slug: 'choosing-safe-materials', title: 'How to Check a Pet Toy’s Materials', excerpt: 'Pet toys are less regulated than children’s toys. A plain checklist for judging materials, size, and build before you buy, from us or anyone else.', date: '2026-07-28' },
   { slug: 'cat-enrichment-playbook', title: 'Cat Enrichment Playbook', excerpt: 'Rebuild the hunt indoors in twenty minutes a day: scheduled play, puzzle feeding, vertical territory, and scent rotation.', date: '2026-08-20' },

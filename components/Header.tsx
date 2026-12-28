@@ -81,7 +81,8 @@ export default function Header() {
 
   return (
     <>
-      <div className="promo-bar" role="region" aria-label={zh ? '优惠信息' : 'Store promotions'}>
+      {/* data-nosnippet: Google was quoting this bar as the description of our pages. */}
+      <div className="promo-bar" data-nosnippet="" role="region" aria-label={zh ? '优惠信息' : 'Store promotions'}>
         <div className="container promo-inner">
           {holidayNotice && <span>{holidayNotice}</span>}
           <span className="promo-wide">{t('header', 'topBanner')}</span>
