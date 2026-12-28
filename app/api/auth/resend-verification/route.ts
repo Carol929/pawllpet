@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     })
 
     try {
-      await sendVerificationEmail(user.email, user.fullName, code)
+      await sendVerificationEmail(user.email, code)
     } catch (emailError) {
       console.error('Failed to resend verification code:', emailError)
     }

@@ -177,7 +177,14 @@ ${sections.map((html) => `      <tr><td style="padding:0 28px 24px;">${html}</td
 </html>`
 }
 
-export async function sendVerificationEmail(email: string, name: string, code: string): Promise<void> {
+/**
+ * The code for a new account, a resend, or a forgotten password.
+ *
+ * No name in it, on purpose. This is the one email that goes to an address
+ * nobody has confirmed yet, so the name may have been written by a stranger,
+ * and mail apps turn a bare web address into a link even when it is escaped.
+ */
+export async function sendVerificationEmail(email: string, code: string): Promise<void> {
   const client = getResend()
   if (!client) {
     console.warn('RESEND_API_KEY is missing; skipping verification email send.')
@@ -189,7 +196,7 @@ export async function sendVerificationEmail(email: string, name: string, code: s
     to: email,
     subject: 'Your PawLL Pet verification code',
     html: customerEmail([
-      heading(`Hi ${escapeHtml(name)}, verify your email`) +
+      heading('Verify your email') +
         paragraph('Use this 6-digit code to verify your PawLL Pet account:'),
       panel(
         `<p style="margin:0;font-family:${SANS};font-size:32px;line-height:1.25;font-weight:700;letter-spacing:6px;color:${COCOA};">${code}</p>`,

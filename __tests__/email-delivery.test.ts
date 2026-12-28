@@ -135,7 +135,7 @@ describe('the look of customer emails', () => {
   }
 
   it.each<[string, () => Promise<void>]>([
-    ['verification', () => sendVerificationEmail(to, 'Jane', '123456')],
+    ['verification', () => sendVerificationEmail(to, '123456')],
     ['password reset', () => sendPasswordResetEmail(to, 'Jane', 'token')],
     ['first-order welcome', () => sendFirstOrderPerkEmail(to, 'Jane', 'welcome')],
     ['first-order reminder', () => sendFirstOrderPerkEmail(to, 'Jane', 'reminder')],
@@ -192,7 +192,6 @@ describe('values typed by people', () => {
   })
 
   const everyEmail: [string, (v: string) => Promise<void>][] = [
-    ['verification', (v) => sendVerificationEmail(to, v, '123456')],
     ['password reset', (v) => sendPasswordResetEmail(to, v, v)],
     ['first-order welcome', (v) => sendFirstOrderPerkEmail(to, v, 'welcome')],
     ['first-order reminder', (v) => sendFirstOrderPerkEmail(to, v, 'reminder')],
@@ -325,14 +324,14 @@ describe('cancellation emails', () => {
 describe('a rejected send on a transactional email', () => {
   it('is logged under the sender name and does not throw', async () => {
     mockSend.mockResolvedValue(REJECTED)
-    await expect(sendVerificationEmail('new@example.com', 'New User', '123456')).resolves.toBeUndefined()
+    await expect(sendVerificationEmail('new@example.com', '123456')).resolves.toBeUndefined()
     expect(errorLog).toHaveBeenCalledTimes(1)
     expect(String(errorLog.mock.calls[0][0])).toContain('sendVerificationEmail')
     expect(String(errorLog.mock.calls[0][0])).toContain('not verified')
   })
 
   it('logs nothing when the send is accepted', async () => {
-    await sendVerificationEmail('new@example.com', 'New User', '123456')
+    await sendVerificationEmail('new@example.com', '123456')
     expect(errorLog).not.toHaveBeenCalled()
   })
 })

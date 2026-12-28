@@ -82,6 +82,14 @@ describe('full name', () => {
     expect(mockUpdate.mock.calls[0][0].data.fullName).toBe(name)
   })
 
+  // The address is not confirmed yet, so its owner may not be the one who typed
+  // the name. Mail apps link a bare web address, which escaping cannot prevent.
+  it('is not passed to the verification email', async () => {
+    await signUp('visit evil.example')
+    expect(mockSendVerificationEmail).toHaveBeenCalledTimes(1)
+    expect(mockSendVerificationEmail.mock.calls[0]).toEqual(['new@example.com', expect.stringMatching(/^\d{6}$/)])
+  })
+
   it.each([['empty', ''], ['too long', 'a'.repeat(FULL_NAME_MAX + 1)]])(
     'both refuse a name that is %s, and nothing is saved or sent',
     async (_case, name) => {
