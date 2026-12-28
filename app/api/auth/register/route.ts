@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(SUCCESS_RESPONSE, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
     }
     console.error('Registration failed:', error)
     const message = error instanceof Error ? error.message : 'Unknown error'

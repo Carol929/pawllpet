@@ -894,7 +894,7 @@ export async function sendContactFormEmail(msg: {
   await deliver(client, 'sendContactFormEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: adminEmail,
-    reply_to: msg.email,
+    replyTo: msg.email,
     subject: `Contact form: ${topic} — ${subjectName}`,
     html: `
       <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #fff;">

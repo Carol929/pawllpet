@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     data = updateSchema.parse(await request.json())
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
   }

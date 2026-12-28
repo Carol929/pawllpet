@@ -50,7 +50,7 @@ describe('sendContactFormEmail', () => {
     await sendContactFormEmail(message)
     const payload = lastPayload()
     expect(payload.to).toBe('owner@example.com')
-    expect(payload.reply_to).toBe('jane@example.com')
+    expect(payload.replyTo).toBe('jane@example.com')
     expect(payload.subject).toBe('Contact form: Returns & exchanges — Jane Doe')
     expect(payload.html).toContain('The collar arrived damaged.')
   })
