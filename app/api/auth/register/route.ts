@@ -8,10 +8,11 @@ import { generateUniqueUsername } from '@/lib/utils'
 import { generateVerificationCode } from '@/lib/verification-code'
 import { rateLimit, clientIp } from '@/lib/rate-limit'
 import { normalizeEmail } from '@/lib/email-utils'
+import { fullNameSchema } from '@/lib/validations/user'
 import { z } from 'zod'
 
 const registerSchema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
+  fullName: fullNameSchema,
   username: z.string().min(3).max(30).regex(/^[a-z0-9_]+$/, 'Username can only contain lowercase letters, numbers, and underscores').optional(),
   email: z.string().email('Invalid email address').transform(normalizeEmail),
   petType: z.enum(['Dog', 'Cat', 'Both', 'None']).optional(),
