@@ -65,6 +65,7 @@ const organizationJsonLd = {
   sameAs: [
     'https://www.instagram.com/pawllpet',
     'https://www.tiktok.com/@pawllpet',
+    'https://www.pinterest.com/pawllpet/',
   ],
 }
 
