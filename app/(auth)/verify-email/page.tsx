@@ -65,10 +65,10 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <div className="auth-container">
+    <main className="auth auth--single">
       <div className="auth-card">
-        <h2 style={{ marginBottom: '0.5rem' }}>{t('auth', 'verifyEmail')}</h2>
-        <p style={{ color: '#666', marginBottom: '1.5rem', fontSize: '.9rem' }}>
+        <h1 className="auth-title">{t('auth', 'verifyEmail')}</h1>
+        <p className="auth-intro">
           {t('auth', 'verifyEmailDesc')}
         </p>
 
@@ -94,18 +94,18 @@ export default function VerifyEmailPage() {
               placeholder="000000"
             />
           </div>
-          <button className="btn-submit" type="submit" disabled={loading}>
+          <button className="btn-primary" type="submit" disabled={loading}>
             {loading ? t('auth', 'verifying') : t('auth', 'verify')}
           </button>
         </form>
-        <button className="forgot-link" onClick={resendCode} disabled={loading || !email} style={{ marginTop: '1rem' }}>
+        <button className="forgot-link" onClick={resendCode} disabled={loading || !email}>
           {t('auth', 'resendCode')}
         </button>
 
         <div className="auth-footer">
-          <Link href="/auth?tab=login">← {t('auth', 'backToLogin')}</Link>
+          <Link href="/auth?tab=login">{t('auth', 'backToLogin')}</Link>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

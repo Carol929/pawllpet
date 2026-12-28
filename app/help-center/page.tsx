@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
-import { HelpCircle, Package, RotateCcw, Truck, MessageCircle, CreditCard, UserCircle } from 'lucide-react'
+import { ArrowRight, HelpCircle, Package, RotateCcw, Truck, MessageCircle, UserCircle } from 'lucide-react'
 
 const helpTopics = [
   { href: '/faq', icon: HelpCircle, titleEn: 'FAQ', titleZh: '常见问题', descEn: 'Find answers to common questions', descZh: '查找常见问题的答案' },
@@ -18,15 +18,18 @@ export default function HelpCenterPage() {
 
   return (
     <main className="container page-stack">
-      <h1 className="page-title">{locale === 'zh' ? '帮助中心' : 'Help Center'}</h1>
-      <p className="page-subtitle">{locale === 'zh' ? '我们在这里帮助你解决任何问题' : 'We\'re here to help with anything you need'}</p>
+      <h1 className="page-title">{locale === 'zh' ? '帮助中心' : 'How can we help?'}</h1>
+      <p className="page-subtitle">{locale === 'zh' ? '订单、配送、换货，都可以从这里开始。' : 'Orders, shipping, exchanges: start here.'}</p>
 
       <div className="help-grid">
         {helpTopics.map(({ href, icon: Icon, titleEn, titleZh, descEn, descZh }) => (
           <Link key={href} href={href} className="help-card">
-            <Icon size={28} />
-            <h3>{locale === 'zh' ? titleZh : titleEn}</h3>
-            <p>{locale === 'zh' ? descZh : descEn}</p>
+            <Icon size={24} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              <span className="help-title">{locale === 'zh' ? titleZh : titleEn}</span>
+              <span className="help-note">{locale === 'zh' ? descZh : descEn}</span>
+            </span>
+            <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         ))}
       </div>

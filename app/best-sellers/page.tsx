@@ -10,6 +10,7 @@ export default async function BestSellersPage() {
   return (
     <ListingPage
       title="Best Sellers"
+      photo="dog-toys"
       intro="Our most popular picks for dogs and cats."
       products={products}
       emptyText="No best sellers to show right now."

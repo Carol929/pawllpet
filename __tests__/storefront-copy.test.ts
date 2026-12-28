@@ -151,8 +151,8 @@ describe('environmental claims', () => {
     // public/banner-eco-love.jpg carried "Eco love for every paw" in the artwork
     // itself, where no source-code check can see it.
     expect(fs.existsSync(path.join(root, 'public/banner-eco-love.jpg'))).toBe(false)
-    expect(fs.existsSync(path.join(root, 'public/banner-love.jpg'))).toBe(true)
-    expect(read('components/HeroCarousel.tsx')).toMatch(/src: '\/banner-love\.jpg'/)
+    // The headline is real text now, so the checks above cover it.
+    expect(read('components/Hero.tsx')).toMatch(/Love for every paw\./)
   })
 })
 

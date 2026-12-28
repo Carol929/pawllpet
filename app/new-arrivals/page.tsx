@@ -20,16 +20,17 @@ export default async function NewArrivalsPage(props: { searchParams: Promise<{ p
   return (
     <ListingPage
       title="New Arrivals"
+      photo="dog-collars-leashes"
       intro="The latest additions to the PawLL range for dogs and cats."
       products={products}
       emptyText="Nothing new here right now — check back soon."
     >
-      <nav className="collection-chips" aria-label="Filter new arrivals by pet">
+      <nav className="chips" aria-label="Filter new arrivals by pet">
         {PET_FILTERS.map((f) => (
           <Link
             key={f.value}
             href={f.value ? `/new-arrivals?pet=${f.value}` : '/new-arrivals'}
-            className={`collection-chip ${pet === f.value ? 'collection-chip--active' : ''}`}
+            className={`chip ${pet === f.value ? 'chip--active' : ''}`}
             aria-current={pet === f.value ? 'page' : undefined}
           >
             {f.label}

@@ -4,15 +4,16 @@ import { useEffect, useState } from 'react'
 import { Product } from '@/lib/product-types'
 import { getRecentlyViewed } from '@/lib/recently-viewed'
 import { ProductGrid } from '@/components/ProductGrid'
-import { Reveal } from '@/components/Reveal'
+import { SectionHead } from '@/components/HomeSections'
 import { useLocale } from '@/lib/i18n'
 
 /**
  * "Recently viewed" rail. Reads product ids from localStorage, fetches the live
  * products, and renders them in recency order. Renders nothing when empty, so
- * it's invisible to first-time visitors.
+ * it's invisible to first-time visitors. `inPage` drops the page gutter when the
+ * parent already has one.
  */
-export function RecentlyViewed({ excludeId }: { excludeId?: string }) {
+export function RecentlyViewed({ excludeId, inPage = false }: { excludeId?: string; inPage?: boolean }) {
   const { locale } = useLocale()
   const [items, setItems] = useState<Product[]>([])
 
@@ -33,12 +34,9 @@ export function RecentlyViewed({ excludeId }: { excludeId?: string }) {
   if (items.length === 0) return null
 
   return (
-    <Reveal>
-      <section className="section-oval">
-        <span className="home-eyebrow">{locale === 'zh' ? '继续逛逛' : 'Pick up where you left off'}</span>
-        <h2 style={{ marginTop: 0 }}>{locale === 'zh' ? '最近浏览' : 'Recently viewed'}</h2>
-        <ProductGrid items={items} />
-      </section>
-    </Reveal>
+    <section className={inPage ? 'recent' : 'container recent'}>
+      <SectionHead title={locale === 'zh' ? '最近浏览' : 'Recently viewed'} />
+      <ProductGrid items={items} />
+    </section>
   )
 }

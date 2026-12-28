@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
+import { PageBanner } from '@/components/PageBanner'
+import { listingPhotos } from '@/lib/collection-photos'
 import { collections, productsInCollection } from '@/lib/collections'
 import { getProducts } from '@/lib/products'
 
@@ -25,30 +28,28 @@ export default async function CollectionsIndexPage() {
     .filter((card) => card.count > 0)
 
   return (
-    <main className="container page-stack">
-      <div>
-        <h1 className="page-title">Collections</h1>
-        <p className="collection-intro">Shop PawLL by what you are looking for.</p>
-      </div>
+    <main className="container listing">
+      <PageBanner title="Collections" intro="Shop PawLL by what you are looking for." />
 
-      <div className="help-grid">
-        {cards.map(({ collection, count, lowest }) => (
-          <Link key={collection.slug} href={`/collections/${collection.slug}`} className="help-card">
-            <h3>{collection.h1}</h3>
-            <p>{collection.intro}</p>
-            <p>
-              <strong>
+      <div className="tiles">
+        {cards.map(({ collection, count, lowest }) => {
+          const photo = listingPhotos[collection.slug]
+          return (
+            <Link key={collection.slug} href={`/collections/${collection.slug}`} className="tile">
+              <span className="tile-img">
+                {photo && <Image src={photo.src} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" style={{ objectPosition: photo.position }} />}
+              </span>
+              <h2 className="tile-title">{collection.h1}</h2>
+              <p className="tile-note">
                 {count} {count === 1 ? 'product' : 'products'}
-                {lowest !== null && <> · from ${lowest.toFixed(2)}</>}
-              </strong>
-            </p>
-          </Link>
-        ))}
+                {lowest !== null && <> from ${lowest.toFixed(2)}</>}
+              </p>
+            </Link>
+          )
+        })}
       </div>
 
-      <p className="collection-meta">
-        Looking for everything? <Link href="/shop" className="about-link">Shop all products →</Link>
-      </p>
+      <p className="tiles-more"><Link href="/shop" className="text-link">Shop all products</Link></p>
     </main>
   )
 }

@@ -62,10 +62,10 @@ export default function SetPasswordPage() {
   }
 
   return (
-    <div className="auth-container">
+    <main className="auth auth--single">
       <div className="auth-card">
-        <h2 style={{ marginBottom: '0.5rem' }}>{t('auth', 'setPassword')}</h2>
-        <p style={{ color: '#666', marginBottom: '1.5rem', fontSize: '.9rem' }}>
+        <h1 className="auth-title">{t('auth', 'setPassword')}</h1>
+        <p className="auth-intro">
           {t('auth', 'setPasswordDesc')}
         </p>
 
@@ -93,11 +93,11 @@ export default function SetPasswordPage() {
               placeholder={t('auth', 'confirmPasswordPlaceholder')}
             />
           </div>
-          <button type="submit" className="btn-submit" disabled={loading || !passwordMeetsAllRules(password)}>
+          <button type="submit" className="btn-primary" disabled={loading || !passwordMeetsAllRules(password)}>
             {loading ? t('auth', 'setting') : t('auth', 'setPasswordBtn')}
           </button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }
