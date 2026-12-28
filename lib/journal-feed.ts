@@ -1,32 +1,15 @@
 // RSS 2.0 feed of the Journal. Feed readers use it, and Pinterest can turn it
-// into Pins automatically (Settings > Bulk create Pins > Auto-publish) once the
+// into Pins automatically (Settings > Create Pins in bulk > Auto-publish) once the
 // site is claimed there: each new guide becomes a Pin that links back here.
 // Pinterest needs RSS 2.0 (not Atom), links on the claimed domain, and an image.
+
+import { blogPhotos } from '@/lib/blog-photos'
 
 interface FeedPost {
   slug: string
   title: string
   excerpt: string
   date: string
-}
-
-/** Photo behind each guide's Pin. A guide without one gets no image in the feed. */
-export const journalPhotos: Record<string, string> = {
-  'building-a-pet-routine': 'shock-leash.jpg',
-  'choosing-safe-materials': 'rope-ball.jpg',
-  'cat-enrichment-playbook': 'calming-bed.jpg',
-  'holiday-gift-guide-for-dogs-and-cats': 'wool-balls.jpg',
-  'how-to-choose-a-dog-leash': 'slip-lead.jpg',
-  'how-to-measure-a-dog-collar': 'dog-collar.jpg',
-  'catnip-vs-silver-vine': 'jingle-fish.jpg',
-  'cat-cave-or-open-bed': 'felt-cave.jpg',
-  'how-to-use-a-slip-lead': 'slip-lead.jpg',
-  'bungee-dog-leash-pros-and-cons': 'shock-leash.jpg',
-  'how-long-to-play-with-your-cat': 'jingle-fish.jpg',
-  'how-to-tire-out-a-dog-indoors': 'bed-spaniel.jpg',
-  'how-to-clean-dog-toys': 'wool-balls.jpg',
-  'how-to-teach-a-dog-to-fetch': 'rope-ball.jpg',
-  'how-to-wash-a-dog-collar-and-leash': 'velvet-collar.jpg',
 }
 
 const escapeXml = (s: string) =>
@@ -44,7 +27,7 @@ export function buildJournalRss(args: { siteUrl: string; posts: FeedPost[] }): s
     const url = `${siteUrl}/blog/${post.slug}`
     const pin = `${url}/pin.png`
     // `length` is required on <enclosure>; 0 is the accepted "unknown".
-    const image = journalPhotos[post.slug]
+    const image = blogPhotos[post.slug]
       ? `
       <enclosure url="${escapeXml(pin)}" length="0" type="image/png"/>
       <media:content url="${escapeXml(pin)}" medium="image" type="image/png" width="1000" height="1500"/>`

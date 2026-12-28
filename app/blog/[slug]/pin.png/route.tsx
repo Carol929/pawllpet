@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ImageResponse } from 'next/og'
-import { journalPhotos } from '@/lib/journal-feed'
+import { blogPhotos } from '@/lib/blog-photos'
 import { blogPosts } from '@/lib/static-data'
 
 // Tall 2:3 image for Pinterest (the 1200x630 share card shows as a thin strip
@@ -10,16 +10,16 @@ export const dynamic = 'force-static'
 export const dynamicParams = false
 
 export function generateStaticParams() {
-  return blogPosts.filter((p) => journalPhotos[p.slug]).map((p) => ({ slug: p.slug }))
+  return blogPosts.filter((p) => blogPhotos[p.slug]).map((p) => ({ slug: p.slug }))
 }
 
 export async function GET(_req: Request, props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params
   const post = blogPosts.find((p) => p.slug === slug)
-  const photo = journalPhotos[slug]
+  const photo = blogPhotos[slug]?.src
   if (!post || !photo) return new Response('Not found', { status: 404 })
 
-  const file = await readFile(path.join(process.cwd(), 'public', 'lifestyle', photo))
+  const file = await readFile(path.join(process.cwd(), 'public', photo))
   const src = `data:image/jpeg;base64,${file.toString('base64')}`
 
   return new ImageResponse(

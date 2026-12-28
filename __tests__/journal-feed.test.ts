@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { buildJournalRss, journalPhotos } from '@/lib/journal-feed'
+import { blogPhotos } from '@/lib/blog-photos'
+import { buildJournalRss } from '@/lib/journal-feed'
 import { blogPosts } from '@/lib/static-data'
 
 const SITE = 'https://pawllpet.com'
@@ -32,16 +33,14 @@ describe('Journal RSS', () => {
 describe('Pin photos', () => {
   it('exist for every guide', () => {
     for (const post of blogPosts) {
-      const photo = journalPhotos[post.slug]
+      const photo = blogPhotos[post.slug]?.src
       expect(photo, `no Pin photo for ${post.slug}`).toBeDefined()
-      expect(fs.existsSync(path.join(process.cwd(), 'public', 'lifestyle', photo)), photo).toBe(
-        true,
-      )
+      expect(fs.existsSync(path.join(process.cwd(), 'public', photo)), photo).toBe(true)
     }
   })
 
   it('belong to guides that exist', () => {
     const slugs = new Set(blogPosts.map((p) => p.slug))
-    for (const slug of Object.keys(journalPhotos)) expect(slugs.has(slug), slug).toBe(true)
+    for (const slug of Object.keys(blogPhotos)) expect(slugs.has(slug), slug).toBe(true)
   })
 })
