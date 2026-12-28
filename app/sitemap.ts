@@ -18,11 +18,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: number,
     changeFrequency: 'daily' | 'weekly' | 'monthly',
     lastModified?: Date,
+    images: string[] = [],
   ) => ({
     url: `${siteUrl}${path}`,
     ...(lastModified ? { lastModified } : {}),
     changeFrequency,
     priority,
+    // Listed so product photos can turn up in Google Images.
+    ...(images.length > 0 ? { images } : {}),
   })
 
   const commercePages = [
@@ -46,12 +49,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let collectionPages: MetadataRoute.Sitemap = []
   try {
     const [{ products }, stamps] = await Promise.all([
-      getProducts(),
+      getProducts({ full: true }),
       prisma.product.findMany({ where: { status: 'live' }, select: { slug: true, updatedAt: true } }),
     ])
     const updatedAt = new Map(stamps.map(row => [row.slug, row.updatedAt]))
 
-    productPages = products.map(p => entry(`/products/${p.slug}`, 0.9, 'daily', updatedAt.get(p.slug)))
+    productPages = products.map(p => entry(`/products/${p.slug}`, 0.9, 'daily', updatedAt.get(p.slug), (p.images ?? []).filter(src => src.startsWith('http'))))
 
     // Category landing pages: only those with products, dated by their newest change.
     const newest = (slugs: string[]) =>
