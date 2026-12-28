@@ -1,4 +1,5 @@
 import { getProducts } from '@/lib/products'
+import { googleProductCategory, searchTitle } from '@/lib/product-search'
 import { DEFAULT_BRAND, plainDescription } from '@/lib/product-seo'
 
 // Google Merchant Center product feed (RSS 2.0 + g: namespace). Free listings
@@ -15,8 +16,6 @@ export const dynamic = 'force-dynamic'
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
 const absolute = (u: string) => (u.startsWith('http') ? u : `${siteUrl}${u}`)
 
-// Google's taxonomy, by name. Every product we sell sits under this node.
-const GOOGLE_PRODUCT_CATEGORY = 'Animals & Pet Supplies > Pet Supplies'
 const MAX_ADDITIONAL_IMAGES = 10
 const MAX_DESCRIPTION = 5000
 
@@ -44,7 +43,7 @@ export async function GET() {
       const shippingWeight = p.weight && p.weight > 0 ? `\n      <g:shipping_weight>${p.weight} lb</g:shipping_weight>` : ''
       return `    <item>
       <g:id>${escapeXml(p.id)}</g:id>
-      <g:title>${escapeXml(p.name)}</g:title>
+      <g:title>${escapeXml(searchTitle(p))}</g:title>
       <g:description>${escapeXml(description)}</g:description>
       <g:link>${escapeXml(`${siteUrl}/products/${p.slug}`)}</g:link>
       <g:image_link>${escapeXml(absolute(p.image))}</g:image_link>${additionalImages}
@@ -52,7 +51,7 @@ export async function GET() {
       <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
       <g:condition>new</g:condition>
       <g:brand>${escapeXml(p.brand?.trim() || DEFAULT_BRAND)}</g:brand>
-      <g:google_product_category>${escapeXml(GOOGLE_PRODUCT_CATEGORY)}</g:google_product_category>
+      <g:google_product_category>${escapeXml(googleProductCategory(p))}</g:google_product_category>
       <g:product_type>${escapeXml(p.category)}</g:product_type>
       <g:identifier_exists>no</g:identifier_exists>${shippingWeight}
     </item>`

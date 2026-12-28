@@ -5,7 +5,7 @@ import { blogPosts } from '@/lib/static-data'
 export const metadata: Metadata = {
   title: 'Journal — Pet Care Tips & Guides',
   description: 'The PawLL Journal: practical pet care guides, product safety notes, and enrichment ideas for dogs and cats.',
-  alternates: { canonical: '/blog' },
+  alternates: { canonical: '/blog', types: { 'application/rss+xml': '/blog/rss.xml' } },
 }
 
 const formatDate = (iso: string) =>

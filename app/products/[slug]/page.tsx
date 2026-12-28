@@ -2,6 +2,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug } from '@/lib/products'
+import { buildProductBreadcrumbs, searchTitle } from '@/lib/product-search'
 import { buildMetaDescription, buildProductJsonLd } from '@/lib/product-seo'
 import { ProductDetailClient } from './ProductDetailClient'
 
@@ -24,7 +25,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   // which used to end mid-word and pull in "Safe Materials: • Pet-Saf…".
   const description = buildMetaDescription(product)
   return {
-    title: product.name,
+    // The words shoppers search for; the page itself keeps the shelf name.
+    title: searchTitle(product),
     description,
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
@@ -46,10 +48,12 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
   // Brand fallback, price range for variants, free-shipping details where the
   // rate is certain — see lib/product-seo.ts for what is deliberately left out.
   const jsonLd = buildProductJsonLd(product, siteUrl)
+  const breadcrumbs = buildProductBreadcrumbs(product, siteUrl)
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
       <ProductDetailClient product={product} />
     </>
   )
