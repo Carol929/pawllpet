@@ -169,7 +169,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--brown); }
 .page-empty { text-align: center; color: var(--muted); padding: 3rem 0; }
 /* A full screen tall, so the footer is not on screen to jump when the page arrives. */
 .page-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: var(--muted); }
-.page-loading-paw { width: 44px; animation: pawPulse 1.2s ease-in-out infinite; }
+.page-loading-paw { width: 48px; height: auto; animation: pawPulse 1.2s ease-in-out infinite; }
 @keyframes pawPulse { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
 
 .skeleton-image, .skeleton-line {

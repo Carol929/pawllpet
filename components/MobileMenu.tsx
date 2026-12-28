@@ -22,7 +22,7 @@ export function MobileMenu({ open, onOpenChange, onLogout }: { open: boolean; on
         <Dialog.Content className="mobile-menu" aria-describedby={undefined}>
           <div className="mobile-menu-head">
             <Dialog.Title className="sr-only">{zh ? '菜单' : 'Menu'}</Dialog.Title>
-            <Image src="/brand/pawll-cocoa.svg" alt="PawLL" width={1195} height={380} />
+            <Image src="/brand/pawll-lockup.png" alt="PawLL" width={190} height={60} />
             <Dialog.Close className="icon-btn" aria-label={t('header', 'closeMenu')}><X size={22} strokeWidth={1.6} /></Dialog.Close>
           </div>
 

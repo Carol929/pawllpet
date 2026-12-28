@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // thin layout (same pattern as app/giving/layout.tsx).
 export const metadata: Metadata = {
   title: 'Shipping Policy',
-  description: 'PawLL shipping: US-domestic delivery from Virginia, rates, and timelines.',
+  description: 'PawLL shipping: US delivery areas, rates, and timelines.',
   alternates: { canonical: '/shipping-policy' },
 }
 

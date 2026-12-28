@@ -56,8 +56,8 @@ export default function WhereToBuyPage() {
           <h3>{en ? 'Where we ship' : '配送范围'}</h3>
           <p>
             {en
-              ? 'Orders ship from Arlington, VA to the contiguous United States. We can’t deliver to Alaska, Hawaii, PO Boxes, or APO/FPO addresses yet.'
-              : '订单从弗吉尼亚州阿灵顿发出，配送美国本土 48 州。暂不支持阿拉斯加、夏威夷、邮政信箱（PO Box）及 APO/FPO 地址。'}
+              ? 'We ship to the contiguous United States. We can’t deliver to Alaska, Hawaii, PO Boxes, or APO/FPO addresses yet.'
+              : '我们配送美国本土 48 州。暂不支持阿拉斯加、夏威夷、邮政信箱（PO Box）及 APO/FPO 地址。'}
           </p>
           <p className="info-card-action">
             <Link href="/shipping-policy" className="btn-secondary">{en ? 'Shipping details' : '配送详情'}</Link>

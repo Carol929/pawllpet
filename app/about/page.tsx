@@ -18,8 +18,8 @@ export default function AboutPage() {
           <h1>Love for every paw.</h1>
           <p>
             {en
-              ? 'PawLL is a small pet brand based in Arlington, Virginia. We sell toys, collars, leashes, beds and walk essentials for dogs and cats, and pledge 1% of every order to animal shelters and rescues.'
-              : 'PawLL 是一家位于弗吉尼亚州阿灵顿的小型宠物品牌。我们为猫狗提供玩具、项圈、牵引绳、宠物窝和外出用品，并承诺把每笔订单的 1% 捐给动物收容所和救助组织。'}
+              ? 'PawLL is a small pet brand. We sell toys, collars, leashes, beds and walk essentials for dogs and cats, and pledge 1% of every order to animal shelters and rescues.'
+              : 'PawLL 是一个小型宠物用品品牌。我们为猫狗提供玩具、项圈、牵引绳、宠物窝和外出用品，并承诺把每笔订单的 1% 捐给动物收容所和救助组织。'}
           </p>
         </div>
         <div className="story-hero-img">

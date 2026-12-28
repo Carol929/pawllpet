@@ -241,3 +241,22 @@ describe('checkout free-shipping nudge', () => {
     expect(checkout).not.toMatch(/\(\s*\d+\s*-\s*subtotal\s*\)/)
   })
 })
+
+// ═══════════════════════════════════════════════════════════
+// Where PawLL is. The owner does not want the shop presented as
+// being from Virginia. The rescue PawLL works with is in Fairfax
+// and the governing-law clause names the state; both may stay.
+// ═══════════════════════════════════════════════════════════
+describe('location', () => {
+  it('no page, description or email says where PawLL is based or ships from', () => {
+    const infrastructure = /app[\\/]admin|shippo-client|shipping-rates|tax-rates|StateSelect/
+    const offenders = ['app', 'components', 'lib']
+      .flatMap(sourceFiles)
+      .filter((file) => !infrastructure.test(file))
+      .flatMap((file) => read(file).split('\n').map((line) => ({ file, line })))
+      .filter(({ line }) => /Virginia|Arlington|弗吉尼亚|阿灵顿/.test(line))
+      .filter(({ line }) => !/Homeward Trails|governed by|管辖/.test(line))
+      .map(({ file }) => file)
+    expect(offenders).toEqual([])
+  })
+})

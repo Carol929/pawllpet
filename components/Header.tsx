@@ -106,7 +106,7 @@ export default function Header() {
           </button>
 
           <Link href="/" className="header-logo" aria-label={zh ? 'PawLL 首页' : 'PawLL home'}>
-            <Image src="/brand/pawll-cocoa.svg" alt="PawLL" width={1195} height={380} priority />
+            <Image src="/brand/pawll-lockup.png" alt="PawLL" width={190} height={60} priority />
           </Link>
 
           <nav className="header-nav" aria-label={zh ? '主导航' : 'Main'}>

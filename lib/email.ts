@@ -109,8 +109,8 @@ const legalLinks = (shopUrl: string) =>
           <a href="${shopUrl}" style="${FOOTER_LINK}">pawllpet.com</a>`
 
 /**
- * The page every customer email sits in: cocoa header, one table row per
- * section, oat footer. The logo is a PNG on a solid cocoa ground (email
+ * The page every customer email sits in: oat header with the colour logo, one table row per
+ * section, oat footer. The logo is a PNG on a solid oat ground (email
  * clients drop SVG, and dark mode can recolour the band behind a transparent
  * image); when images are blocked its alt text reads as the wordmark.
  */
@@ -131,8 +131,8 @@ function customerEmail(sections: string[], footer = 'PawLL Pet'): string {
     <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPER}" style="width:100%;max-width:600px;background-color:${PAPER};border:1px solid ${LINE};border-radius:14px;border-collapse:separate;overflow:hidden;">
       <tr>
-        <td align="center" bgcolor="${COCOA}" style="background-color:${COCOA};padding:24px 28px;">
-          <img src="${shopUrl}/brand/email-logo.png" width="150" height="48" alt="PawLL" style="display:block;margin:0 auto;border:0;font-family:${SERIF};font-size:26px;line-height:48px;color:${CREAM};">
+        <td align="center" bgcolor="${OAT}" style="background-color:${OAT};padding:22px 28px;">
+          <img src="${shopUrl}/brand/email-logo-colour.png" width="164" height="52" alt="PawLL" style="display:block;margin:0 auto;border:0;font-family:${SERIF};font-size:26px;line-height:52px;color:${COCOA};">
         </td>
       </tr>
       <tr><td style="font-size:0;line-height:0;height:32px;">&nbsp;</td></tr>
@@ -237,7 +237,7 @@ export async function sendFirstOrderPerkEmail(
         ),
         button(`${shopUrl}/shop`, 'Start Shopping'),
       ],
-      `PawLL Pet · Arlington, VA<br>
+      `PawLL Pet<br>
           You are receiving this because you created an account at <a href="${shopUrl}" style="${FOOTER_LINK}">pawllpet.com</a>.`,
     ),
   })
