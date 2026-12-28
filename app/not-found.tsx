@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { PawPrint, Search } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 
 export default function NotFound() {
@@ -26,35 +26,25 @@ export default function NotFound() {
   }
 
   return (
-    <main className="container page-stack">
-      <div className="nf">
-        <div className="nf-decor nf-decor--1" aria-hidden="true"><PawPrint size={42} /></div>
-        <div className="nf-decor nf-decor--2" aria-hidden="true"><PawPrint size={28} /></div>
-        <div className="nf-decor nf-decor--3" aria-hidden="true"><PawPrint size={34} /></div>
-
-        <div className="nf-code">404</div>
-        <h1 className="nf-title">{zh ? '这只小家伙走丢啦' : 'This pup wandered off'}</h1>
-        <p className="nf-desc">
-          {zh
-            ? '你要找的页面好像追着松鼠跑丢了。我们帮你回到正轨吧。'
-            : "The page you're looking for chased a squirrel and got lost. Let's get you back on track."}
-        </p>
-
+    <main className="container nf">
+      <div className="nf-img">
+        <Image src="/lifestyle/rope-ball.jpg" alt={zh ? '叼着绳球跑开的狗狗' : 'Dog running off with a rope ball'} fill priority sizes="(max-width: 900px) 100vw, 45vw" style={{ objectPosition: '50% 40%' }} />
+      </div>
+      <div className="nf-text">
+        <h1>{zh ? '这一页跑丢了' : 'This page ran off'}</h1>
+        <p>{zh ? '链接可能已经失效，或者地址输错了。可以搜索一下，或从下面的分类开始。' : 'The link may be old, or the address mistyped. Try a search, or start from one of these.'}</p>
         <form className="nf-search" onSubmit={onSubmit} role="search">
-          <Search size={18} className="nf-search-icon" aria-hidden="true" />
           <input
+            className="field"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={zh ? '搜索玩具、窝、牵引绳…' : 'Search for toys, beds, leashes…'}
+            placeholder={zh ? '搜索玩具、窝、牵引绳…' : 'Search toys, beds, leashes…'}
             aria-label={zh ? '搜索商品' : 'Search products'}
           />
-          <button type="submit">{zh ? '搜索' : 'Search'}</button>
+          <button type="submit" className="btn-primary">{zh ? '搜索' : 'Search'}</button>
         </form>
-
-        <div className="nf-links">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className="nf-link-chip">{l.label}</Link>
-          ))}
+        <div className="chips">
+          {links.map((l) => <Link key={l.href} href={l.href} className="chip">{l.label}</Link>)}
         </div>
       </div>
     </main>

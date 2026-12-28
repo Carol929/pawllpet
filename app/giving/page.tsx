@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { HandHeart, ShoppingBag, Percent, PawPrint, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 import SupportLink from '@/components/SupportLink'
 
@@ -49,132 +49,70 @@ export default function GivingPage() {
     })
 
   return (
-    <main className="container page-stack">
-      {/* Hero */}
-      <section className="about-hero giving-hero">
-        <span className="giving-hero-badge">
-          <HandHeart size={18} /> PawLL Gives Back
-        </span>
-        <h1 className="about-hero-title">
-          {en ? '1% of every order helps shelter pets.' : '每笔订单的 1%，帮助收容所的毛孩子。'}
-        </h1>
-        <p className="about-hero-slogan">
-          {en
-            ? "Every time you shop at PawLL, we automatically set aside 1% of your order for animal shelters and rescues. No donation buttons, no extra cost — it's built into every purchase."
-            : '每次在 PawLL 购物，我们都会自动把订单金额的 1% 拨入捐款池，捐给动物收容所和救助组织。无需额外操作，也不多花一分钱 —— 公益内置于每一笔订单。'}
-        </p>
-      </section>
-
-      {/* Live counters */}
-      <section className="giving-stats" aria-live="polite">
-        <div className="giving-stat-card giving-stat-card--primary">
-          <span className="giving-stat-label">{en ? 'Pledged to date' : '累计承诺捐款'}</span>
-          <span className="giving-stat-value">
-            {stats ? usd(stats.pledged) : failed ? '—' : '…'}
-          </span>
-          <span className="giving-stat-hint">
-            {en
-              ? '1% of all paid orders, tallied automatically'
-              : '所有已支付订单的 1%，系统自动累计'}
-          </span>
-        </div>
-        <div className="giving-stat-card">
-          <span className="giving-stat-label">{en ? 'Donated so far' : '已捐出'}</span>
-          <span className="giving-stat-value">
-            {stats ? usd(stats.donated) : failed ? '—' : '…'}
-          </span>
-          <span className="giving-stat-hint">
-            {en ? 'Delivered to shelters & rescues' : '已送达收容所与救助组织'}
-          </span>
-        </div>
-        <div className="giving-stat-card">
-          <span className="giving-stat-label">{en ? 'Orders contributing' : '参与订单数'}</span>
-          <span className="giving-stat-value">
-            {stats ? stats.orderCount.toLocaleString() : failed ? '—' : '…'}
-          </span>
-          <span className="giving-stat-hint">
-            {en ? 'Every single order counts' : '每一笔订单都在贡献'}
-          </span>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="about-section">
-        <h2>{en ? 'How It Works' : '它是如何运作的'}</h2>
-        <div className="info-cards">
-          <div className="info-card">
-            <ShoppingBag size={28} />
-            <h3>{en ? '1. You shop' : '1. 你购物'}</h3>
+    <main className="story">
+      <section className="giving-hero">
+        <div className="container split">
+          <div className="split-text">
+            <h1>{en ? '1% of every order helps shelter pets.' : '每笔订单的 1%，帮助收容所的毛孩子。'}</h1>
             <p>
               {en
-                ? 'Pick out toys, beds, and treats your pet will love — just like always.'
-                : '像往常一样，为你的宠物挑选喜欢的玩具、窝和零食。'}
+                ? 'Every time you shop at PawLL, we set aside 1% of your order for animal shelters and rescues. There is no donation button and no extra cost to you.'
+                : '每次在 PawLL 购物，我们都会把订单金额的 1% 拨入捐款池，捐给动物收容所和救助组织。无需额外操作，也不多花一分钱。'}
             </p>
           </div>
-          <div className="info-card">
-            <Percent size={28} />
-            <h3>{en ? '2. We set aside 1%' : '2. 我们拨出 1%'}</h3>
-            <p>
-              {en
-                ? "The moment your payment clears, 1% of your order's merchandise value is added to our giving pledge."
-                : '你的付款确认后，订单商品金额的 1% 会立即计入捐款池。'}
-            </p>
-          </div>
-          <div className="info-card">
-            <PawPrint size={28} />
-            <h3>{en ? '3. Shelters get it' : '3. 收容所收到它'}</h3>
-            <p>
-              {en
-                ? 'We regularly donate the pledged funds to local animal shelters and rescues — and log every donation right here.'
-                : '我们定期把累计的款项捐给本地动物收容所和救助组织，每一笔都公示在这个页面上。'}
-            </p>
-          </div>
+          <figure className="giving-photos">
+            <span><Image src="/shelter/shelter-cats-1.jpg" alt={en ? 'Two shelter cats with feather toys' : '两只玩羽毛玩具的收容所猫咪'} fill priority sizes="(max-width: 900px) 60vw, 28vw" /></span>
+            <span><Image src="/shelter/shelter-cats-2.jpg" alt={en ? 'A shelter cat with a felt ball' : '玩毛毡球的收容所猫咪'} fill priority sizes="(max-width: 900px) 40vw, 20vw" /></span>
+            <figcaption>{en ? 'Photographed at Homeward Trails Animal Rescue, Virginia' : '在弗吉尼亚州 Homeward Trails 动物救助站拍摄'}</figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* Shelter photos */}
-      <section className="about-section">
-        <h2>{en ? "Who You're Helping" : '你在帮助谁'}</h2>
-        <p>
-          {en
-            ? "These are some of the shelter friends we've met along the way. Your orders help provide food, toys, and care for animals still waiting for their forever homes."
-            : '这些是我们在走访中遇到的收容所朋友。你的订单会为仍在等待领养的动物们提供食物、玩具和照护。'}
-        </p>
-        <div className="about-photo-gallery">
-          <div className="about-photo-item">
-            <Image
-              src="/shelter/shelter-cats-1.jpg"
-              alt={en ? 'Two shelter cats with feather toys' : '两只玩羽毛玩具的收容所猫咪'}
-              width={600}
-              height={450}
-              className="about-photo-img"
-            />
-            <p className="about-photo-caption">
-              {en ? 'Playtime funded by orders like yours' : '这些玩耍时光，来自像你一样的订单'}
-            </p>
-          </div>
-          <div className="about-photo-item">
-            <Image
-              src="/shelter/shelter-cats-2.jpg"
-              alt={en ? 'A shelter cat with a felt ball' : '玩毛毡球的收容所猫咪'}
-              width={600}
-              height={450}
-              className="about-photo-img"
-            />
-            <p className="about-photo-caption">
-              {en ? 'Every visit reminds us why we do this' : '每次探访都提醒我们为什么坚持'}
-            </p>
-          </div>
-        </div>
+      {/* Pledged and donated are different things and are never added together. */}
+      <section className="container giving-stats" aria-live="polite">
+        {stats && stats.orderCount === 0 ? (
+          <p className="giving-stats-empty">
+            {en ? 'The count starts with the first paid order. Pledged and donated amounts will appear here, separately.' : '从第一笔已支付订单开始累计。承诺金额和实际捐出金额会分开显示在这里。'}
+          </p>
+        ) : (
+          [
+            { label: en ? 'Pledged to date' : '累计承诺捐款', value: stats ? usd(stats.pledged) : null, hint: en ? '1% of all paid orders, tallied automatically' : '所有已支付订单的 1%，系统自动累计' },
+            { label: en ? 'Donated so far' : '已捐出', value: stats ? usd(stats.donated) : null, hint: en ? 'Delivered to shelters and rescues' : '已送达收容所与救助组织' },
+            { label: en ? 'Orders contributing' : '参与订单数', value: stats ? stats.orderCount.toLocaleString() : null, hint: en ? 'Paid orders counted in the pledge' : '计入捐款池的已支付订单' },
+          ].map((s) => (
+            <div key={s.label}>
+              <span className="giving-stat-label">{s.label}</span>
+              <span className="giving-stat-value">{s.value ?? (failed ? '—' : '…')}</span>
+              <span className="giving-stat-hint">{s.hint}</span>
+            </div>
+          ))
+        )}
       </section>
 
-      {/* Donation log */}
-      <section className="about-section">
-        <h2>{en ? 'Donation Log' : '捐款记录'}</h2>
-        <p>
+      <section className="container">
+        <h2>{en ? 'How it works' : '它是如何运作的'}</h2>
+        <ol className="columns columns--steps">
+          <li>
+            <h3>{en ? 'You shop' : '你购物'}</h3>
+            <p>{en ? 'Pick out toys, beds and walk gear for your pet, just like always.' : '像往常一样，为你的宠物挑选玩具、窝和外出用品。'}</p>
+          </li>
+          <li>
+            <h3>{en ? 'We set aside 1%' : '我们拨出 1%'}</h3>
+            <p>{en ? 'When your payment clears, 1% of your order’s merchandise value is added to our giving pledge.' : '你的付款确认后，订单商品金额的 1% 会计入捐款池。'}</p>
+          </li>
+          <li>
+            <h3>{en ? 'Shelters get it' : '收容所收到它'}</h3>
+            <p>{en ? 'We donate the pledged funds to local animal shelters and rescues, and log every donation right here.' : '我们把累计的款项捐给本地动物收容所和救助组织，每一笔都公示在这个页面上。'}</p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="container giving-log-section">
+        <h2>{en ? 'Donation log' : '捐款记录'}</h2>
+        <p className="page-subtitle">
           {en
-            ? 'Full transparency: every donation we make is recorded below, newest first.'
-            : '完全透明：我们捐出的每一笔款项都记录在下方，最新的在最前。'}
+            ? 'Every donation we make is recorded below, newest first.'
+            : '我们捐出的每一笔款项都记录在下方，最新的在最前。'}
         </p>
         {!stats && !failed && <p className="giving-log-empty">{en ? 'Loading…' : '加载中…'}</p>}
         {failed && (
@@ -186,11 +124,10 @@ export default function GivingPage() {
         )}
         {stats && stats.donations.length === 0 && (
           <div className="giving-log-empty">
-            <HandHeart size={28} />
             <p>
               {en
-                ? 'Our first donation is being prepared — the pledge above is already accumulating with every order. Check back soon!'
-                : '第一笔捐款正在准备中 —— 上面的捐款池已经在随每笔订单增长。敬请期待！'}
+                ? 'No donations recorded yet. Our first one is being prepared, and it will be listed here.'
+                : '还没有捐款记录。第一笔正在准备中，完成后会列在这里。'}
             </p>
           </div>
         )}
@@ -231,12 +168,11 @@ export default function GivingPage() {
         )}
       </section>
 
-      {/* Fine print */}
-      <section className="giving-fineprint">
-        <h3>{en ? 'The math, in plain words' : '计算方式说明'}</h3>
+      <section className="container giving-fineprint">
+        <h3>{en ? 'How the 1% is worked out' : '计算方式说明'}</h3>
         <p>
           {en
-            ? 'The pledge is 1% of the merchandise subtotal of every paid order (after discounts, excluding shipping and tax). Cancelled and refunded orders are removed automatically. The counters on this page are calculated live from our order records.'
+            ? 'The pledge is 1% of the merchandise subtotal of every paid order (after discounts, excluding shipping and tax). Cancelled and refunded orders are removed automatically. The numbers on this page are calculated live from our order records.'
             : '捐款池按每笔已支付订单的商品小计（扣除折扣后，不含运费和税费）的 1% 计算。已取消和已退款的订单会自动剔除。本页数字由订单记录实时计算得出。'}
         </p>
         <p>
@@ -246,17 +182,9 @@ export default function GivingPage() {
         </p>
       </section>
 
-      {/* CTA */}
-      <section className="about-cta">
-        <h2>{en ? 'Shop with a purpose' : '带着善意购物'}</h2>
-        <p>
-          {en
-            ? 'Your pet gets something great. A shelter pet gets a little help. Everybody wins.'
-            : '你的宠物收获好物，收容所的毛孩子获得帮助 —— 双赢。'}
-        </p>
-        <Link href="/shop" className="btn-primary">
-          {en ? 'Shop Now' : '立即购物'} →
-        </Link>
+      <section className="container closing">
+        <h2>{en ? 'Something for yours, a little for theirs' : '给它一份，也给它们一份'}</h2>
+        <Link href="/shop" className="btn-primary">{en ? 'Shop all' : '浏览全部商品'}</Link>
       </section>
     </main>
   )

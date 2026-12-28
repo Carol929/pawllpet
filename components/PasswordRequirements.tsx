@@ -16,12 +16,12 @@ export default function PasswordRequirements({ password }: { password: string })
   if (!password) return null
 
   return (
-    <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', fontSize: '.85rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <ul className="password-rules">
       {rules.map((rule) => {
         const met = rule.test(password)
         return (
-          <li key={rule.label} style={{ color: met ? '#16a34a' : '#999', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '1rem', lineHeight: 1 }}>{met ? '✓' : '○'}</span>
+          <li key={rule.label} className={met ? 'met' : undefined}>
+            <span aria-hidden="true">{met ? '✓' : '○'}</span>
             {rule.label}
           </li>
         )

@@ -1,28 +1,39 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { Heart, HeartHandshake, Package, PawPrint, RefreshCw, Share2, Star, Truck } from 'lucide-react'
 import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import { useLocale } from '@/lib/i18n'
-import { Check, ChevronLeft, ChevronRight, Share2, Truck, ShieldCheck, RotateCcw, Package, Star, Heart, PawPrint } from 'lucide-react'
 import { Product } from '@/lib/product-types'
+import { cardDetail, cardName, tidyDashes } from '@/lib/product-names'
+import { parseDescription } from '@/lib/product-description'
+import { sizeLetter } from '@/lib/variant-options'
+import { useVariantChoice } from '@/lib/use-variant-choice'
+import { relatedProducts } from '@/lib/related'
 import { useProducts } from '@/lib/use-products'
 import { ProductGrid } from '@/components/ProductGrid'
+import { ProductGallery } from '@/components/ProductGallery'
+import { VariantPicker, choosePrompt } from '@/components/VariantPicker'
+import { SizeGuide } from '@/components/SizeGuide'
+import { Accordion } from '@/components/Accordion'
 import { RecentlyViewed } from '@/components/RecentlyViewed'
 import { useWishlist } from '@/lib/wishlist-context'
 import { recordView } from '@/lib/recently-viewed'
 import { REVIEW_BODY_MAX, REVIEW_TITLE_MAX, shownRating } from '@/lib/reviews'
 import { FREE_STANDARD_THRESHOLD, isFreeShippingSlug } from '@/lib/shipping-rates'
 
-function parseDescription(desc: string) {
-  // Split by • bullet points and filter empty
-  const parts = desc.split('•').map(s => s.trim()).filter(Boolean)
-  if (parts.length <= 1) return { intro: desc, bullets: [] }
-  return { intro: parts[0], bullets: parts.slice(1) }
-}
+type Panel = 'description' | 'details' | 'shipping' | 'reviews'
+
+const usd = (n: number) => `$${n.toFixed(2)}`
+/** Below this many left, say so. The exact number is nobody's business before that. */
+const LOW_STOCK = 5
+/** Enough to rank "goes well with" across the whole catalogue. */
+const CATALOGUE = { pageSize: '60' }
 
 export function ProductDetailClient({ product }: { product: Product }) {
   const item = product
@@ -30,26 +41,39 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const { addItem } = useCart()
   const { user } = useAuth()
   const { locale } = useLocale()
+  const zh = locale === 'zh'
   const router = useRouter()
-  const [added, setAdded] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const [selectedImage, setSelectedImage] = useState(0)
-  const [selectedVariant, setSelectedVariant] = useState<number | null>(null)
   const [quantity, setQuantity] = useState(1)
-  const [activeTab, setActiveTab] = useState<'description' | 'details' | 'shipping' | 'reviews'>('description')
+  const [openPanels, setOpenPanels] = useState<Panel[]>(['description'])
   const [showSticky, setShowSticky] = useState(false)
+  const [readMore, setReadMore] = useState(false)
+  const buyRow = useRef<HTMLDivElement>(null)
+  const pickerRef = useRef<HTMLDivElement>(null)
+  const reviewsRef = useRef<HTMLDivElement>(null)
   const { toggle, isWished } = useWishlist()
+
+  const images = item.images?.length ? item.images : [item.image]
+  const choice = useVariantChoice(item)
+  const [photo, setPhoto] = useState(() => choice.shownVariant?.imageIndex ?? 0)
+  const description = useMemo(() => parseDescription(item.description), [item.description])
+
+  const longDescription = item.description.length > 900
+
+  const togglePanel = (panel: Panel) =>
+    setOpenPanels((open) => (open.includes(panel) ? open.filter((p) => p !== panel) : [...open, panel]))
 
   // Reveal auth-dependent UI only after mount so the server HTML (which has no
   // auth context → user is null) matches the first client render, avoiding a
   // hydration mismatch now that this page is server-rendered.
   useEffect(() => setMounted(true), [])
 
-  // Reveal the mobile sticky add-to-cart once the buy box scrolls out of view.
+  // The phone buy bar appears while the real button is off screen.
   useEffect(() => {
-    const onScroll = () => setShowSticky(window.scrollY > 460)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    if (!buyRow.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setShowSticky(!entry.isIntersecting && entry.boundingClientRect.top < 0))
+    observer.observe(buyRow.current)
+    return () => observer.disconnect()
   }, [])
 
   // Reviews — the API only returns ones written by customers who bought this
@@ -75,9 +99,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
     }).catch(() => {})
   }, [user, item.petType])
 
-  // Related products
-  const { products: relatedAll } = useProducts({ category: item.category, limit: '5' })
-  const related = relatedAll.filter(p => p.id !== item.id).slice(0, 4)
+  const { products: catalogue } = useProducts(CATALOGUE)
+  const related = useMemo(() => relatedProducts(item, catalogue), [item, catalogue])
 
   // The review list from the API, or null when it could not be read.
   const fetchReviews = useCallback(
@@ -139,382 +162,289 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const rating = shownRating(item.rating, reviewsLoaded ? reviews.map(r => r.rating) : null)
   const reviewCountLabel = (count: number) => `${count} ${locale === 'zh' ? '条评价' : count === 1 ? 'review' : 'reviews'}`
 
-  const images = item.images?.length ? item.images : [item.image]
-  const displayPrice = selectedVariant !== null && item.variants?.[selectedVariant]
-    ? item.variants[selectedVariant].price
-    : item.price
+  const { variant, shownVariant, missing } = choice
+  const price = shownVariant?.price ?? item.price
+  const total = price * quantity
+  const onSale = !!item.compareAtPrice && item.compareAtPrice > price
   // Beds/caves ship free at any order value (matches the TikTok-shop promo);
   // everything else earns free shipping at the order threshold.
   const alwaysFreeShipping = isFreeShippingSlug(item.slug)
-  const freeShipping = alwaysFreeShipping || displayPrice >= FREE_STANDARD_THRESHOLD
+  const freeShipping = alwaysFreeShipping || total >= FREE_STANDARD_THRESHOLD
 
-  // Compute effective stock based on variant selection
-  const effectiveStock = (() => {
-    if (item.variants && item.variants.length > 0) {
-      if (selectedVariant !== null) return item.variants[selectedVariant]?.stock ?? 0
-      // The product-level number is the variants added up, except for sets,
-      // whose variants share components (lib/bundles.ts) — so prefer it.
-      return item.stock ?? item.variants.reduce((sum, v) => sum + v.stock, 0)
-    }
-    return item.stock ?? 0
-  })()
+  // The product-level number is the variants added up, except for sets, whose
+  // variants share components (lib/bundles.ts) — so prefer it until one is picked.
+  const stock = variant ? variant.stock : item.stock ?? shownVariant?.stock ?? 0
+  const soldOut = stock <= 0
+  const lowStock = !soldOut && !missing && stock <= LOW_STOCK
+
+  // Only the sizes that are sold; the chart in the description may list more.
+  const soldSizes = new Set((item.variants ?? []).map((v) => sizeLetter(v.name)).filter(Boolean))
+  const matchingSizes = description.sizes.filter((r) => soldSizes.has(r.size))
+  const sizeRows = matchingSizes.length > 0 ? matchingSizes : description.sizes
+
+  const signIn = () => router.push(`/auth?tab=login&redirect=${encodeURIComponent(`/products/${slug}`)}`)
+
+  function handlePick(level: number, value: string) {
+    choice.pick(level, value)
+    setQuantity(1)
+    const match = (item.variants ?? []).find((_, i) => choice.options.parts[i][level] === value && (level === 0 || choice.options.parts[i][0] === choice.values[0]))
+    if (match?.imageIndex != null && images[match.imageIndex]) setPhoto(match.imageIndex)
+  }
 
   function handleAdd() {
-    if (!user) {
-      router.push(`/auth?tab=login&redirect=${encodeURIComponent(`/products/${slug}`)}`)
+    if (missing) {
+      pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      toast(choosePrompt(missing, zh), { id: 'choose', duration: 2500 })
       return
     }
-    const variant = selectedVariant !== null && item.variants?.[selectedVariant]
-      ? { index: selectedVariant, name: item.variants[selectedVariant].name, price: item.variants[selectedVariant].price }
-      : undefined
-    addItem(item.id, quantity, variant)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1500)
+    if (!user) { signIn(); return }
+    addItem(item.id, quantity, variant && choice.index !== null ? { index: choice.index, name: variant.name, price: variant.price } : undefined)
   }
 
-  function prevImage() {
-    setSelectedImage(i => (i === 0 ? images.length - 1 : i - 1))
+  function handleWish() {
+    if (!user) { signIn(); return }
+    toggle(item.id)
   }
 
-  function nextImage() {
-    setSelectedImage(i => (i === images.length - 1 ? 0 : i + 1))
-  }
-
-  function handleShare() {
+  async function handleShare() {
     if (navigator.share) {
-      navigator.share({ title: item.name, url: window.location.href })
-    } else {
-      navigator.clipboard.writeText(window.location.href)
+      // Closing the share sheet rejects; that is not an error.
+      await navigator.share({ title: item.name, url: window.location.href }).catch(() => {})
+      return
     }
+    await navigator.clipboard.writeText(window.location.href)
+    toast(zh ? '链接已复制' : 'Link copied')
   }
+
+  function openReviews() {
+    setOpenPanels((open) => (open.includes('reviews') ? open : [...open, 'reviews']))
+    reviewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const wished = mounted && isWished(item.id)
+  const buyLabel = soldOut ? (zh ? '缺货' : 'Sold out')
+    : missing ? choosePrompt(missing, zh)
+    : `${zh ? '加入购物袋' : 'Add to bag'} — ${usd(total)}`
+  const petLabel = item.petType === 'Both' ? (zh ? '狗狗和猫咪' : 'Dogs and cats') : item.petType === 'Dog' ? (zh ? '狗狗' : 'Dogs') : (zh ? '猫咪' : 'Cats')
+  const petHref = item.petType === 'Both' ? '/shop' : `/shop?pet=${item.petType.toLowerCase()}`
+  const categoryLabel = item.category.replace(/-/g, ' ')
+  const lead = description.lead
+  const subtitle = [cardDetail(item.name), item.subtitle && tidyDashes(item.subtitle)].filter(Boolean).join('. ')
+  const specs: [string, string][] = [
+    ...(item.material ? [[zh ? '材质' : 'Material', item.material.replace(/\s*,\s*/g, ', ')] as [string, string]] : []),
+    ...(description.specs.some(([key]) => key === 'Suitable For') ? [] : [[zh ? '适用' : 'Suitable For', petLabel] as [string, string]]),
+    ...description.specs,
+    ...(item.brand ? [[zh ? '品牌' : 'Brand', item.brand] as [string, string]] : []),
+  ]
 
   return (
-    <main className="container page-stack">
-      {/* Breadcrumb trail */}
-      <nav className="pdp-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">{locale === 'zh' ? '首页' : 'Home'}</Link>
-        <span className="pdp-breadcrumb-sep" aria-hidden="true">/</span>
-        <Link href={`/shop?category=${encodeURIComponent(item.category)}`}>{item.category.replace(/-/g, ' ')}</Link>
-        <span className="pdp-breadcrumb-sep" aria-hidden="true">/</span>
-        <span className="pdp-breadcrumb-current" aria-current="page">{item.name}</span>
-      </nav>
+    <main className="pdp">
+      <div className="container">
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">{zh ? '首页' : 'Home'}</Link>
+          <Link href={petHref}>{item.petType === 'Both' ? (zh ? '全部商品' : 'Shop all') : petLabel}</Link>
+          <Link href={`/shop?category=${encodeURIComponent(item.category)}`} className="breadcrumb-cap">{categoryLabel}</Link>
+          <span aria-current="page">{cardName(item.name)}</span>
+        </nav>
 
-      {/* Product Layout */}
-      <div className="pdp-layout">
-        {/* Image Gallery */}
-        <div className="pdp-gallery">
-          <div className="pdp-main-image-wrapper">
-            <Image
-              src={images[selectedImage]}
-              alt={item.name}
-              fill
-              sizes="(max-width: 900px) 100vw, 45vw"
-              priority
-              className="pdp-main-image"
-            />
-            {images.length > 1 && (
-              <>
-                <button className="pdp-nav-btn pdp-nav-btn--prev" onClick={prevImage} aria-label="Previous image">
-                  <ChevronLeft size={20} />
-                </button>
-                <button className="pdp-nav-btn pdp-nav-btn--next" onClick={nextImage} aria-label="Next image">
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-          </div>
-          {images.length > 1 && (
-            <div className="pdp-thumbnails">
-              {images.map((img, i) => (
-                <button
-                  key={i}
-                  className={`pdp-thumb ${selectedImage === i ? 'pdp-thumb--active' : ''}`}
-                  onClick={() => setSelectedImage(i)}
-                >
-                  <Image src={img} alt={`${item.name} — view ${i + 1}`} width={64} height={64} sizes="64px" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <div className="pdp-layout">
+          <ProductGallery images={images} name={item.name} index={Math.min(photo, images.length - 1)} onIndex={setPhoto} zh={zh} />
 
-        {/* Product Info */}
-        <div className="pdp-info">
-          <div className="pdp-info-header">
-            <h1 className="pdp-title">{item.name}</h1>
-            <div className="pdp-header-actions">
-              {mounted && user && (
-                <button className={`pdp-wishlist-btn ${isWished(item.id) ? 'pdp-wishlist-btn--active' : ''}`} onClick={() => toggle(item.id)}>
-                  <Heart size={18} fill={isWished(item.id) ? '#e74c3c' : 'none'} />
-                </button>
-              )}
-              <button className="pdp-share-btn" onClick={handleShare} aria-label="Share product">
-                <Share2 size={18} />
+          <div className="pdp-info">
+            <div className="pdp-head">
+              <h1 className="pdp-title">
+                {cardName(item.name)}
+                {cardDetail(item.name) && <span className="sr-only">, {cardDetail(item.name)}</span>}
+              </h1>
+              <button type="button" className="icon-btn" onClick={handleShare} aria-label={zh ? '分享商品' : 'Share product'}>
+                <Share2 size={19} strokeWidth={1.6} />
               </button>
             </div>
-          </div>
 
-          {rating && (
-            <button
-              className="pdp-rating-row"
-              onClick={() => { setActiveTab('reviews'); document.querySelector('.pdp-tabs-section')?.scrollIntoView({ behavior: 'smooth' }) }}
-              aria-label={`Rated ${rating.average.toFixed(1)} out of 5${rating.count !== null ? `, ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}` : ''} — read reviews`}
-            >
-              <span className="pdp-rating-stars" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map(n => (
-                  <Star key={n} size={15} fill={n <= Math.round(rating.average) ? '#D4B28C' : 'none'} color="#D4B28C" />
-                ))}
-              </span>
-              <span className="pdp-rating-text">
-                {rating.average.toFixed(1)}{rating.count !== null ? ` · ${reviewCountLabel(rating.count)}` : ''}
-              </span>
-            </button>
-          )}
+            {subtitle && <p className="pdp-subtitle">{subtitle}</p>}
 
-          {petMatch && (
-            <div className="pdp-pet-match">
-              <PawPrint size={14} /> {locale === 'zh' ? `适合 ${petNames.join(' & ')}！` : `Great for ${petNames.join(' & ')}!`}
-            </div>
-          )}
-
-          <div className="pdp-price-row">
-            <span className="pdp-price">${displayPrice.toFixed(2)}</span>
-            {item.compareAtPrice && item.compareAtPrice > displayPrice && (
-              <span className="pdp-compare-price">${item.compareAtPrice.toFixed(2)}</span>
-            )}
-          </div>
-
-          {freeShipping && (
-            <div className="pdp-badge pdp-badge--shipping">
-              <Truck size={14} />
-              <span>{alwaysFreeShipping ? 'Free standard shipping' : `Free shipping over $${FREE_STANDARD_THRESHOLD}`}</span>
-            </div>
-          )}
-
-          {/* Variants */}
-          {item.variants && item.variants.length > 0 && (
-            <div className="pdp-section">
-              <p className="pdp-section-label">Type</p>
-              <div className="pdp-variants">
-                {item.variants.map((v, i) => (
-                  <button
-                    key={v.id}
-                    className={`pdp-variant-btn ${selectedVariant === i ? 'pdp-variant-btn--active' : ''}`}
-                    onClick={() => { setSelectedVariant(i); if (v.imageIndex != null) setSelectedImage(v.imageIndex) }}
-                  >
-                    {v.name} - ${v.price.toFixed(2)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Quantity */}
-          <div className="pdp-quantity">
-            <span className="pdp-section-label">Quantity</span>
-            <div className="pdp-qty-selector">
-              <button className="pdp-qty-btn" onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={quantity <= 1}>−</button>
-              <span className="pdp-qty-value">{quantity}</span>
-              <button className="pdp-qty-btn" onClick={() => setQuantity(q => q + 1)}>+</button>
-            </div>
-          </div>
-
-          {/* Add to Cart + Wishlist */}
-          <div className="pdp-cart-row">
-            <button
-              className={`pdp-add-btn ${added ? 'pdp-add-btn--added' : ''}`}
-              onClick={handleAdd}
-              disabled={effectiveStock === 0}
-            >
-              {added ? <><Check size={18} /> Added to Cart</> : effectiveStock === 0 ? 'Out of Stock' : 'Add to Cart'}
-            </button>
-            {mounted && user && (
+            {rating && (
               <button
-                className={`pdp-wishlist-inline ${isWished(item.id) ? 'pdp-wishlist-inline--active' : ''}`}
-                onClick={() => toggle(item.id)}
-                aria-label="Add to wishlist"
+                type="button"
+                className="pdp-rating-row"
+                onClick={openReviews}
+                aria-label={`Rated ${rating.average.toFixed(1)} out of 5${rating.count !== null ? `, ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}` : ''} — read reviews`}
               >
-                <Heart size={20} fill={isWished(item.id) ? '#e74c3c' : 'none'} />
+                <span className="pdp-rating-stars" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map(n => (
+                    <Star key={n} size={15} strokeWidth={1.5} fill={n <= Math.round(rating.average) ? 'currentColor' : 'none'} />
+                  ))}
+                </span>
+                <span className="pdp-rating-text">
+                  {rating.average.toFixed(1)}{rating.count !== null ? ` · ${reviewCountLabel(rating.count)}` : ''}
+                </span>
               </button>
             )}
-          </div>
 
-          {/* Stock & Material */}
-          <div className="pdp-meta">
-            {effectiveStock > 0 && (
-              <span className="pdp-stock pdp-stock--in">In stock ({effectiveStock})</span>
+            <p className="pdp-price">
+              <span className={onSale ? 'price--sale' : ''}>{usd(price)}</span>
+              {onSale && <s>{usd(item.compareAtPrice as number)}</s>}
+            </p>
+
+            {lead && <p className="pdp-lead">{lead}</p>}
+
+            {petMatch && (
+              <p className="pdp-pet-match">
+                <PawPrint size={16} strokeWidth={1.6} aria-hidden="true" /> {zh ? `适合 ${petNames.join('、')}` : `Suits ${petNames.join(' & ')}`}
+              </p>
             )}
-            {item.brand && <span className="pdp-meta-item">Brand: {item.brand}</span>}
-            {item.material && <span className="pdp-meta-item">Material: {item.material}</span>}
-            <span className="pdp-meta-item">{item.category.replace('-', ' ')} &bull; {item.petType}</span>
-          </div>
-        </div>
-      </div>
 
-      {/* Tabs Section */}
-      <div className="pdp-tabs-section">
-        <div className="pdp-tabs">
-          <button className={`pdp-tab ${activeTab === 'description' ? 'pdp-tab--active' : ''}`} onClick={() => setActiveTab('description')}>
-            {locale === 'zh' ? '商品描述' : 'Description'}
-          </button>
-          <button className={`pdp-tab ${activeTab === 'details' ? 'pdp-tab--active' : ''}`} onClick={() => setActiveTab('details')}>
-            {locale === 'zh' ? '商品详情' : 'Details'}
-          </button>
-          <button className={`pdp-tab ${activeTab === 'shipping' ? 'pdp-tab--active' : ''}`} onClick={() => setActiveTab('shipping')}>
-            {locale === 'zh' ? '配送 & 退货' : 'Shipping & Returns'}
-          </button>
-          <button className={`pdp-tab ${activeTab === 'reviews' ? 'pdp-tab--active' : ''}`} onClick={() => setActiveTab('reviews')}>
-            {locale === 'zh' ? '评价' : 'Reviews'} ({reviews.length})
-          </button>
-        </div>
-
-        <div className="pdp-tab-content">
-          {activeTab === 'description' && (() => {
-            const { intro, bullets } = parseDescription(item.description)
-            return (
-              <div className="pdp-desc-content">
-                <p className="pdp-desc-intro">{intro}</p>
-                {bullets.length > 0 && (
-                  <ul className="pdp-desc-bullets">
-                    {bullets.map((b, i) => <li key={i}>{b}</li>)}
-                  </ul>
-                )}
-              </div>
-            )
-          })()}
-
-          {activeTab === 'details' && (
-            <table className="pdp-details-table">
-              <tbody>
-                <tr><td>{locale === 'zh' ? '分类' : 'Category'}</td><td>{item.category.replace('-', ' ')}</td></tr>
-                <tr><td>{locale === 'zh' ? '适用宠物' : 'Pet Type'}</td><td>{item.petType}</td></tr>
-                {item.brand && <tr><td>{locale === 'zh' ? '品牌' : 'Brand'}</td><td>{item.brand}</td></tr>}
-                {item.material && <tr><td>{locale === 'zh' ? '材质' : 'Material'}</td><td>{item.material}</td></tr>}
-                {item.stock !== undefined && <tr><td>{locale === 'zh' ? '库存' : 'Stock'}</td><td>{item.stock > 0 ? `${item.stock} available` : 'Out of stock'}</td></tr>}
-              </tbody>
-            </table>
-          )}
-
-          {activeTab === 'shipping' && (
-            <div className="pdp-shipping-content">
-              <div className="pdp-shipping-item">
-                <Truck size={20} />
-                <div>
-                  <strong>{locale === 'zh' ? '免费配送' : 'Free Shipping'}</strong>
-                  <p>{locale === 'zh' ? `订单满 $${FREE_STANDARD_THRESHOLD} 免费配送` : `Free shipping on orders over $${FREE_STANDARD_THRESHOLD}`}</p>
-                </div>
-              </div>
-              <div className="pdp-shipping-item">
-                <Package size={20} />
-                <div>
-                  <strong>{locale === 'zh' ? '预计送达' : 'Estimated Delivery'}</strong>
-                  <p>{locale === 'zh' ? '通常 2-7 个工作日，结算时显示各承运商的具体时效' : 'Typically 2-7 business days — each carrier option shows its estimate at checkout'}</p>
-                </div>
-              </div>
-              <div className="pdp-shipping-item">
-                <RotateCcw size={20} />
-                <div>
-                  <strong>{locale === 'zh' ? '退换政策' : 'Returns Policy'}</strong>
-                  <p>{locale === 'zh' ? '30 天内可换货；损坏或有质量问题可退款' : '30-day exchanges, and refunds for damaged or defective items'}</p>
-                </div>
-              </div>
-              <div className="pdp-shipping-item">
-                <ShieldCheck size={20} />
-                <div>
-                  <strong>{locale === 'zh' ? '安全使用' : 'Safe Use'}</strong>
-                  <p>{locale === 'zh' ? '请选对尺码，在看护下使用，有磨损及时更换' : 'Choose the right size, supervise play, and replace items that show wear'}</p>
-                </div>
-              </div>
+            <div ref={pickerRef}>
+              <VariantPicker product={item} choice={{ ...choice, pick: handlePick }} zh={zh} sizeGuide={<SizeGuide rows={sizeRows} note={description.sizeNote} zh={zh} />} />
             </div>
-          )}
 
-          {activeTab === 'reviews' && (
-            <div className="pdp-reviews">
-              {/* Review Summary — only when buyers have reviewed this product */}
-              {rating && (
-                <div className="pdp-review-summary">
-                  <div className="pdp-review-avg">
-                    <Star size={20} fill="#D4B28C" color="#D4B28C" />
-                    <span>{rating.average.toFixed(1)}</span>
-                  </div>
-                  {rating.count !== null && <span className="pdp-review-count">{reviewCountLabel(rating.count)}</span>}
-                </div>
-              )}
+            <div className="pdp-buy" ref={buyRow}>
+              <div className="qty qty--lg" role="group" aria-label={zh ? '数量' : 'Quantity'}>
+                <button type="button" onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label={zh ? '减少数量' : 'Decrease quantity'}>−</button>
+                <span aria-live="polite">{quantity}</span>
+                <button type="button" onClick={() => setQuantity(q => q + 1)} disabled={quantity >= stock} aria-label={zh ? '增加数量' : 'Increase quantity'}>+</button>
+              </div>
+              <button type="button" className="btn-primary pdp-add" onClick={handleAdd} disabled={soldOut}>{buyLabel}</button>
+              <button type="button" className="pdp-wish" onClick={handleWish} aria-pressed={wished} aria-label={wished ? (zh ? '从心愿单移除' : 'Remove from wishlist') : (zh ? '加入心愿单' : 'Add to wishlist')}>
+                <Heart size={21} strokeWidth={1.6} fill={wished ? 'currentColor' : 'none'} />
+              </button>
+            </div>
+            {lowStock && <p className="pdp-low">{zh ? `仅剩 ${stock} 件` : `Only ${stock} left`}</p>}
 
-              {/* Write Review Form — customers who bought this product; everyone else is told why there is none */}
-              {showReviewForm ? (
-                <div className="pdp-review-form">
-                  <h4>{locale === 'zh' ? '写评价' : 'Write a Review'}</h4>
-                  <div className="pdp-review-stars">
-                    {[1,2,3,4,5].map(n => (
-                      <button key={n} className="pdp-star-btn" onClick={() => setReviewForm(f => ({ ...f, rating: n }))} aria-label={`${n} out of 5`}>
-                        <Star size={20} fill={n <= reviewForm.rating ? '#D4B28C' : 'none'} color="#D4B28C" />
-                      </button>
-                    ))}
-                  </div>
-                  <input placeholder={locale === 'zh' ? '标题（可选）' : 'Title (optional)'} value={reviewForm.title} onChange={e => setReviewForm(f => ({ ...f, title: e.target.value }))} className="pdp-review-input" maxLength={REVIEW_TITLE_MAX} />
-                  <textarea placeholder={locale === 'zh' ? '分享你的体验...' : 'Share your experience...'} value={reviewForm.body} onChange={e => setReviewForm(f => ({ ...f, body: e.target.value }))} className="pdp-review-textarea" rows={3} maxLength={REVIEW_BODY_MAX} />
-                  {reviewError && <p className="pdp-review-error" role="alert">{reviewError}</p>}
-                  <button className="btn-primary btn-sm" disabled={submittingReview} onClick={submitReview}>
-                    {submittingReview ? '...' : locale === 'zh' ? '提交评价' : 'Submit Review'}
-                  </button>
-                </div>
-              ) : (
-                <p className="pdp-review-note">
-                  {locale === 'zh' ? '评价来自购买过这件商品的顾客。' : 'Reviews come from customers who bought this item.'}
-                </p>
-              )}
+            <ul className="pdp-facts">
+              <li>
+                <Truck size={19} strokeWidth={1.5} aria-hidden="true" />
+                {alwaysFreeShipping ? (zh ? '这件商品免标准运费' : 'Free standard shipping on this item')
+                  : freeShipping ? (zh ? '已满足免运费条件' : 'Ships free')
+                  : (zh ? `满 $${FREE_STANDARD_THRESHOLD} 免运费` : `Free shipping on orders over $${FREE_STANDARD_THRESHOLD}`)}
+              </li>
+              <li><Package size={19} strokeWidth={1.5} aria-hidden="true" /> {zh ? '通常 2–7 个工作日送达' : 'Usually arrives in 2–7 business days'}</li>
+              <li><RefreshCw size={19} strokeWidth={1.5} aria-hidden="true" /> {zh ? '30 天内可换货' : '30-day exchanges'}</li>
+              <li><HeartHandshake size={19} strokeWidth={1.5} aria-hidden="true" /> <Link href="/giving">{zh ? '订单金额的 1% 承诺捐给动物救助' : '1% pledged to animal rescues'}</Link></li>
+            </ul>
 
-              {/* Review List */}
-              {reviews.length > 0 ? (
-                <div className="pdp-review-list">
-                  {reviews.map(r => (
-                    <div key={r.id} className="pdp-review-item">
-                      <div className="pdp-review-item-header">
-                        <div className="pdp-review-item-stars">
-                          {[1,2,3,4,5].map(n => <Star key={n} size={14} fill={n <= r.rating ? '#D4B28C' : 'none'} color="#D4B28C" />)}
-                        </div>
-                        <span className="pdp-review-item-date">{new Date(r.createdAt).toLocaleDateString()}</span>
-                      </div>
-                      {r.title && <strong className="pdp-review-item-title">{r.title}</strong>}
-                      {r.body && <p className="pdp-review-item-body">{r.body}</p>}
-                      <span className="pdp-review-item-author">{r.user.name}</span>
-                    </div>
+            <div className="accordions">
+              <Accordion title={zh ? '商品描述' : 'Description'} open={openPanels.includes('description')} onToggle={() => togglePanel('description')}>
+                <div className={`pdp-description ${longDescription && !readMore ? 'pdp-description--short' : ''}`}>
+                  {description.intro.map((text, i) => <p key={i}>{text}</p>)}
+                  {description.sections.map((section, i) => (
+                    <section key={i} className={section.major ? 'pdp-description-major' : undefined}>
+                      {section.heading && <h3>{section.heading}</h3>}
+                      {section.text.map((text, t) => <p key={t}>{text}</p>)}
+                      {section.features.length > 0 && (
+                        <ul>
+                          {section.features.map((f, n) => <li key={n}>{f.body ? <><b>{f.title}.</b> {f.body}</> : f.title}</li>)}
+                        </ul>
+                      )}
+                    </section>
                   ))}
                 </div>
-              ) : (
-                <p className="pdp-review-empty">{locale === 'zh' ? '暂无评价。' : 'No reviews yet.'}</p>
-              )}
+                {longDescription && (
+                  <button type="button" className="pdp-more" onClick={() => setReadMore(!readMore)} aria-expanded={readMore}>
+                    {readMore ? (zh ? '收起' : 'Show less') : (zh ? '展开全部' : 'Read more')}
+                  </button>
+                )}
+              </Accordion>
+
+              <Accordion title={zh ? '材质和规格' : 'Materials & details'} open={openPanels.includes('details')} onToggle={() => togglePanel('details')}>
+                <dl className="pdp-specs">
+                  {specs.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+                </dl>
+              </Accordion>
+
+              <Accordion title={zh ? '配送和换货' : 'Shipping & exchanges'} open={openPanels.includes('shipping')} onToggle={() => togglePanel('shipping')}>
+                <p>{alwaysFreeShipping
+                  ? (zh ? '这件商品无论订单金额都免标准运费。' : 'Standard shipping on this item is free at any order value.')
+                  : (zh ? `订单满 $${FREE_STANDARD_THRESHOLD} 免标准运费。` : `Standard shipping is free on orders over $${FREE_STANDARD_THRESHOLD}.`)}{' '}
+                  {zh ? '通常 2–7 个工作日送达，结算时会显示各承运商的预计时效。' : 'Orders usually arrive in 2–7 business days; checkout shows an estimate for each carrier.'}</p>
+                <p>{zh ? '30 天内可换货；损坏或有质量问题可退款。' : 'You have 30 days to exchange an item, and we refund anything damaged or defective.'}</p>
+                <p>{zh ? '请选对尺码，在看护下使用，有磨损及时更换。' : 'Choose the right size, supervise play, and replace items that show wear.'}</p>
+                <p className="pdp-panel-links"><Link href="/shipping-policy">{zh ? '配送政策' : 'Shipping policy'}</Link> <Link href="/returns-policy">{zh ? '退换政策' : 'Returns and exchanges'}</Link></p>
+              </Accordion>
+
+              <div ref={reviewsRef} className="pdp-reviews-anchor">
+                <Accordion title={`${zh ? '评价' : 'Reviews'} (${reviews.length})`} open={openPanels.includes('reviews')} onToggle={() => togglePanel('reviews')}>
+                  <div className="pdp-reviews">
+                    {/* Review Summary — only when buyers have reviewed this product */}
+                    {rating && (
+                      <div className="pdp-review-summary">
+                        <div className="pdp-review-avg">
+                          <Star size={20} fill="currentColor" strokeWidth={1.5} />
+                          <span>{rating.average.toFixed(1)}</span>
+                        </div>
+                        {rating.count !== null && <span className="pdp-review-count">{reviewCountLabel(rating.count)}</span>}
+                      </div>
+                    )}
+
+                    {/* Write Review Form — customers who bought this product; everyone else is told why there is none */}
+                    {showReviewForm ? (
+                      <div className="pdp-review-form">
+                        <h3>{zh ? '写评价' : 'Write a Review'}</h3>
+                        <div className="pdp-review-stars">
+                          {[1,2,3,4,5].map(n => (
+                            <button key={n} type="button" className="pdp-star-btn" onClick={() => setReviewForm(f => ({ ...f, rating: n }))} aria-label={`${n} out of 5`} aria-pressed={n === reviewForm.rating}>
+                              <Star size={20} fill={n <= reviewForm.rating ? 'currentColor' : 'none'} strokeWidth={1.5} />
+                            </button>
+                          ))}
+                        </div>
+                        <input placeholder={zh ? '标题（可选）' : 'Title (optional)'} aria-label={zh ? '评价标题' : 'Review title'} value={reviewForm.title} onChange={e => setReviewForm(f => ({ ...f, title: e.target.value }))} maxLength={REVIEW_TITLE_MAX} />
+                        <textarea placeholder={zh ? '分享你的体验...' : 'Share your experience...'} aria-label={zh ? '评价内容' : 'Review'} value={reviewForm.body} onChange={e => setReviewForm(f => ({ ...f, body: e.target.value }))} rows={3} maxLength={REVIEW_BODY_MAX} />
+                        {reviewError && <p className="pdp-review-error" role="alert">{reviewError}</p>}
+                        <button className="btn-primary btn-sm" disabled={submittingReview} onClick={submitReview}>
+                          {submittingReview ? '...' : zh ? '提交评价' : 'Submit Review'}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="pdp-review-note">
+                        {zh ? '评价来自购买过这件商品的顾客。' : 'Reviews come from customers who bought this item.'}
+                      </p>
+                    )}
+
+                    {/* Review List */}
+                    {reviews.length > 0 ? (
+                      <div className="pdp-review-list">
+                        {reviews.map(r => (
+                          <div key={r.id} className="pdp-review-item">
+                            <div className="pdp-review-item-header">
+                              <div className="pdp-review-item-stars">
+                                {[1,2,3,4,5].map(n => <Star key={n} size={14} fill={n <= r.rating ? 'currentColor' : 'none'} strokeWidth={1.5} />)}
+                              </div>
+                              <span className="pdp-review-item-date">{new Date(r.createdAt).toLocaleDateString()}</span>
+                            </div>
+                            {r.title && <strong className="pdp-review-item-title">{r.title}</strong>}
+                            {r.body && <p className="pdp-review-item-body">{r.body}</p>}
+                            <span className="pdp-review-item-author">{r.user.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="pdp-review-empty">{zh ? '暂无评价。' : 'No reviews yet.'}</p>
+                    )}
+                  </div>
+                </Accordion>
+              </div>
             </div>
-          )}
+          </div>
         </div>
+
+        {related.length > 0 && (
+          <section className="pdp-related">
+            <h2>{zh ? '适合一起带走' : 'Goes well with'}</h2>
+            <ProductGrid items={related} />
+          </section>
+        )}
+
+        <RecentlyViewed excludeId={item.id} inPage />
       </div>
 
-      {/* Related Products */}
-      {related.length > 0 && (
-        <section className="pdp-related">
-          <h2>{locale === 'zh' ? '猜你喜欢' : 'You May Also Like'}</h2>
-          <ProductGrid items={related} />
-        </section>
-      )}
-
-      {/* Recently viewed (excludes the current product) */}
-      <RecentlyViewed excludeId={item.id} />
-
-      {/* Sticky mobile add-to-cart — reuses the same add handler */}
-      <div className={`pdp-sticky-cta ${showSticky ? 'pdp-sticky-cta--show' : ''}`}>
-        <Image src={images[selectedImage]} alt="" width={42} height={42} sizes="42px" className="pdp-sticky-thumb" />
-        <div className="pdp-sticky-info">
-          <span className="pdp-sticky-name">{item.name}</span>
-          <span className="pdp-sticky-price">${displayPrice.toFixed(2)}</span>
-        </div>
-        <button
-          className={`pdp-sticky-btn ${added ? 'pdp-sticky-btn--added' : ''}`}
-          onClick={handleAdd}
-          disabled={effectiveStock === 0}
-        >
-          {added ? <><Check size={16} /> {locale === 'zh' ? '已加入' : 'Added'}</> : effectiveStock === 0 ? (locale === 'zh' ? '缺货' : 'Out') : (locale === 'zh' ? '加入购物车' : 'Add to Cart')}
-        </button>
+      {/* Phone buy bar — same handler as the main button */}
+      <div className={`buy-bar ${showSticky ? 'buy-bar--show' : ''}`} inert={!showSticky}>
+        <span className="buy-bar-photo"><Image src={images[Math.min(photo, images.length - 1)]} alt="" fill sizes="48px" /></span>
+        <span className="buy-bar-text">
+          <span className="buy-bar-name">{cardName(item.name)}</span>
+          <span>{variant ? variant.name : usd(price)}</span>
+        </span>
+        <button type="button" className="btn-primary" onClick={handleAdd} disabled={soldOut}>{soldOut || missing ? buyLabel : (zh ? '加入购物袋' : 'Add to bag')}</button>
       </div>
     </main>
   )

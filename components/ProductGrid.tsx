@@ -1,99 +1,112 @@
 'use client'
 
 import { useState, useCallback, memo } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ShoppingCart, Check, Heart, Eye } from 'lucide-react'
+import { toast } from 'sonner'
+import { Heart, Plus } from 'lucide-react'
 import { Product } from '@/lib/product-types'
+import { cardDetail, cardName, tidyDashes } from '@/lib/product-names'
 import { useLocale } from '@/lib/i18n'
 import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import { useWishlist } from '@/lib/wishlist-context'
 import { useReveal } from '@/lib/use-reveal'
-import { QuickView } from '@/components/QuickView'
+
+const QuickView = dynamic(() => import('@/components/QuickView').then((m) => m.QuickView), { ssr: false })
+
+const usd = (n: number) => `$${n.toFixed(2)}`
 
 const ProductCard = memo(function ProductCard({ product, index = 0, onQuickView }: { product: Product; index?: number; onQuickView: (p: Product) => void }) {
-  const { t, locale } = useLocale()
+  const { locale } = useLocale()
   const { addItem } = useCart()
   const { user } = useAuth()
   const { toggle, isWished } = useWishlist()
   const router = useRouter()
-  const [added, setAdded] = useState(false)
   const { ref, visible } = useReveal<HTMLElement>()
+  const zh = locale === 'zh'
 
+  const href = `/products/${product.slug}`
   const inStock = product.stock === undefined || product.stock > 0
   const lowStock = typeof product.stock === 'number' && product.stock > 0 && product.stock <= 5
   const onSale = !!product.compareAtPrice && product.compareAtPrice > product.price
-  const salePct = onSale ? Math.round((1 - product.price / (product.compareAtPrice as number)) * 100) : 0
+  const hasOptions = !!product.variants && product.variants.length > 0
+  const prices = hasOptions ? product.variants!.map((v) => v.price) : [product.price]
+  const priceVaries = Math.max(...prices) > Math.min(...prices)
+  const wished = isWished(product.id)
+  const second = product.images?.[1]
+  const detail = product.subtitle ? tidyDashes(product.subtitle) : cardDetail(product.name)
 
-  function handleQuickAdd(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!inStock) return
-    if (!user) {
-      router.push(`/auth?tab=login&redirect=${encodeURIComponent(`/products/${product.slug}`)}`)
-      return
-    }
+  const signIn = () => router.push(`/auth?tab=login&redirect=${encodeURIComponent(href)}`)
+
+  function handleAdd() {
+    if (hasOptions) { onQuickView(product); return }
+    if (!user) { signIn(); return }
     addItem(product.id)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1200)
   }
+
+  function handleWish() {
+    if (!user) { signIn(); return }
+    toggle(product.id)
+    toast(wished ? (zh ? '已从心愿单移除' : 'Removed from your wishlist') : (zh ? '已加入心愿单' : 'Saved to your wishlist'))
+  }
+
+  // One label at most; three stacked badges hide the product.
+  const badge = !inStock ? (zh ? '缺货' : 'Sold out')
+    : onSale ? (zh ? '优惠' : 'Sale')
+    : product.isNew ? (zh ? '新品' : 'New')
+    : null
+  const addLabel = hasOptions ? (zh ? '选择规格' : 'Choose options') : (zh ? '加入购物袋' : 'Add to bag')
 
   return (
     <article
       ref={ref}
-      className={`product-card reveal ${visible ? 'reveal--visible' : ''}`}
-      style={{ ['--i' as string]: index % 4 } as React.CSSProperties}
+      className={`card reveal ${visible ? 'reveal--visible' : ''}`}
+      style={{ transitionDelay: `${(index % 4) * 60}ms` }}
     >
-      {/* Positioned container; the image link and the action buttons are
-          siblings so interactive buttons aren't nested inside the <a>. */}
-      <div className="product-image-wrapper">
-        <div className="product-badges">
-          {product.isNew && <span className="product-badge product-badge--new">NEW</span>}
-          {product.isBestSeller && <span className="product-badge product-badge--best">BESTSELLER</span>}
-          {onSale && salePct > 0 && <span className="product-badge product-badge--sale">-{salePct}%</span>}
-        </div>
-        <Link href={`/products/${product.slug}`} className="product-image-link" aria-label={product.name}>
-          <Image src={product.image} alt={product.name} width={320} height={320} sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, 25vw" className="product-image" />
+      <div className={`card-media ${second ? 'card-media--swap' : ''}`}>
+        {/* The name below is the accessible link; this one is for the mouse. */}
+        <Link href={href} className="card-photo" tabIndex={-1} aria-hidden="true">
+          <Image src={product.image} alt="" fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw" />
+          {second && <Image src={second} alt="" fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw" className="card-photo-alt" />}
         </Link>
+        {badge && <span className={`card-badge ${onSale && inStock ? 'card-badge--sale' : ''}`}>{badge}</span>}
         <button
-          className="product-quickview-btn"
-          onClick={() => onQuickView(product)}
-          aria-label={`Quick view ${product.name}`}
+          type="button"
+          className="card-wish"
+          onClick={handleWish}
+          aria-pressed={wished}
+          aria-label={wished ? (zh ? '从心愿单移除' : `Remove ${product.name} from wishlist`) : (zh ? '加入心愿单' : `Save ${product.name} to wishlist`)}
         >
-          <Eye size={15} /> {locale === 'zh' ? '快速查看' : 'Quick View'}
+          <Heart size={19} strokeWidth={1.6} fill={wished ? 'currentColor' : 'none'} />
         </button>
-        {user && (
-          <button
-            className={`product-wishlist-btn ${isWished(product.id) ? 'product-wishlist-btn--active' : ''}`}
-            onClick={() => toggle(product.id)}
-            aria-label={isWished(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
-          >
-            <Heart size={16} fill={isWished(product.id) ? '#e74c3c' : 'none'} />
-          </button>
-        )}
-        {(!product.variants || product.variants.length === 0) && inStock && (
-          <button
-            className={`product-quick-add ${added ? 'product-quick-add--added' : ''}`}
-            onClick={handleQuickAdd}
-            aria-label={`Add ${product.name} to cart`}
-          >
-            {added ? <Check size={16} /> : <ShoppingCart size={16} />}
-          </button>
-        )}
+        <div className="card-actions">
+          {inStock && (
+            <button type="button" className="card-add" onClick={handleAdd} aria-label={`${addLabel}: ${product.name}`}>
+              <Plus size={18} strokeWidth={1.8} className="card-add-icon" aria-hidden="true" />
+              <span>{addLabel}</span>
+            </button>
+          )}
+          {!hasOptions && (
+            <button type="button" className="card-quick" onClick={() => onQuickView(product)} aria-label={`${zh ? '快速查看' : 'Quick view'}: ${product.name}`}>
+              {zh ? '快速查看' : 'Quick view'}
+            </button>
+          )}
+        </div>
       </div>
-      <h3>{product.name}</h3>
-      {product.subtitle && <p className="product-subtitle">{product.subtitle}</p>}
-      <div className="product-meta">
-        <span>
-          ${product.price.toFixed(2)}
-          {onSale && <span className="pdp-compare-price" style={{ marginLeft: 6, fontSize: '.8rem' }}>${(product.compareAtPrice as number).toFixed(2)}</span>}
-        </span>
-        {product.rating > 0 && <span className="product-rating">★ {product.rating.toFixed(1)}</span>}
+
+      <div className="card-body">
+        <h3 className="card-name"><Link href={href} title={product.name}>{cardName(product.name)}</Link></h3>
+        {detail && <p className="card-detail">{detail}</p>}
+        <p className="card-price">
+          <span className={onSale ? 'price--sale' : ''}>{priceVaries && (zh ? '' : 'From ')}{usd(product.price)}{priceVaries && zh && ' 起'}</span>
+          {onSale && <s>{usd(product.compareAtPrice as number)}</s>}
+          {product.rating > 0 && <span className="card-rating" aria-label={`Rated ${product.rating.toFixed(1)} out of 5`}>★ {product.rating.toFixed(1)}</span>}
+        </p>
+        {lowStock && <p className="card-low">{zh ? `仅剩 ${product.stock} 件` : `Only ${product.stock} left`}</p>}
       </div>
-      {lowStock && <p className="product-lowstock">Only {product.stock} left</p>}
-      <Link href={`/products/${product.slug}`} className="btn-secondary">{t('home', 'viewDetails')}</Link>
     </article>
   )
 })
@@ -105,7 +118,7 @@ export function ProductGrid({ items }: { items: Product[] }) {
   const closeQuickView = useCallback(() => setQuickView(null), [])
 
   if (items.length === 0) {
-    return <p style={{ textAlign: 'center', color: '#888', padding: '2rem 0' }}>{t('home', 'noProductsFound')}</p>
+    return <p className="page-empty">{t('home', 'noProductsFound')}</p>
   }
   return (
     <>

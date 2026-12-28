@@ -91,37 +91,35 @@ export default async function CollectionPage(props: Props) {
       <ListingPage
         title={collection.h1}
         intro={collection.intro}
+        photo={collection.slug}
         products={products}
+        meta={lowest !== null && (
+          <>
+            {' · '}from ${lowest.toFixed(2)}
+            {allShipFree ? ' · free standard shipping on everything here' : <> · free standard shipping on orders over {'$'}{FREE_STANDARD_THRESHOLD}</>}
+          </>
+        )}
         emptyText="Nothing in this collection right now — check back soon."
         before={
-          <nav className="collection-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link> / <Link href="/collections">Collections</Link> / <span aria-current="page">{collection.h1}</span>
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <Link href="/collections">Collections</Link>
+            <span aria-current="page">{collection.h1}</span>
           </nav>
         }
       >
-        <div>
-          <nav className="collection-chips" aria-label="Collections">
-            {collections.map((c) => (
-              <Link
-                key={c.slug}
-                href={`/collections/${c.slug}`}
-                className={`collection-chip ${c.slug === collection.slug ? 'collection-chip--active' : ''}`}
-                aria-current={c.slug === collection.slug ? 'page' : undefined}
-              >
-                {c.navLabel}
-              </Link>
-            ))}
-          </nav>
-          {products.length > 0 && (
-            <p className="collection-meta">
-              {products.length} {products.length === 1 ? 'product' : 'products'}
-              {lowest !== null && <> · from ${lowest.toFixed(2)}</>}
-              {allShipFree
-                ? <> · Free standard shipping on everything here</>
-                : <> · Free standard shipping on orders over {'$'}{FREE_STANDARD_THRESHOLD}</>}
-            </p>
-          )}
-        </div>
+        <nav className="chips" aria-label="Collections">
+          {collections.map((c) => (
+            <Link
+              key={c.slug}
+              href={`/collections/${c.slug}`}
+              className={`chip ${c.slug === collection.slug ? 'chip--active' : ''}`}
+              aria-current={c.slug === collection.slug ? 'page' : undefined}
+            >
+              {c.navLabel}
+            </Link>
+          ))}
+        </nav>
       </ListingPage>
     </>
   )

@@ -78,7 +78,8 @@ const fullInclude = {
   variants: { orderBy: { sortOrder: 'asc' as const } },
 }
 
-// Light include — for product lists (first image + variant price/stock).
+// Light include — for product lists (first two images — the second is the hover
+// photo on product cards — plus variant price/stock).
 // Variants MUST be ordered by sortOrder here too: cart items store a positional
 // `variantIndex` chosen against the detail page (which orders by sortOrder), and
 // the cart/checkout pages resolve that index against this list response. Ordering
@@ -86,8 +87,8 @@ const fullInclude = {
 // shipping a different option than the customer picked.
 const listInclude = {
   category: { select: { name: true, slug: true } },
-  images: { take: 1, orderBy: { sortOrder: 'asc' as const } },
-  variants: { select: { id: true, name: true, price: true, stock: true }, orderBy: { sortOrder: 'asc' as const } },
+  images: { take: 2, orderBy: { sortOrder: 'asc' as const } },
+  variants: { select: { id: true, name: true, price: true, stock: true, imageIndex: true }, orderBy: { sortOrder: 'asc' as const } },
 }
 
 /**

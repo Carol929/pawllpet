@@ -1,21 +1,20 @@
 import './globals.css'
+import './styles/chrome.css'
+import './styles/home.css'
+import './styles/product.css'
+import './styles/pages.css'
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { DM_Sans, Fraunces } from 'next/font/google'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { Providers } from '@/components/Providers'
 import { AdminRouteGuard } from '@/components/AdminRouteGuard'
-import { ScrollProgress } from '@/components/ScrollProgress'
 import { Analytics } from '@/components/Analytics'
 
-// The site names "Inter" in CSS but never bundled it, so it silently rendered
-// in system-ui. next/font self-hosts it (no external request, no layout shift).
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-inter',
-})
+// Self-hosted by next/font (no external request, no layout shift). Both are
+// variable fonts, so every weight comes in one file each.
+const dmSans = DM_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-dm-sans' })
+const fraunces = Fraunces({ subsets: ['latin'], display: 'swap', axes: ['opsz'], variable: '--font-fraunces' })
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
 
@@ -83,7 +82,7 @@ const websiteJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-US" className={inter.variable}>
+    <html lang="en-US" className={`${dmSans.variable} ${fraunces.variable}`}>
       <head>
         {/* Fallback: scroll-reveal starts at opacity:0 and is shown by JS. If JS
             is disabled, reveal nothing stays hidden. */}
@@ -100,11 +99,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        {/* Ambient aurora — decorative, behind everything */}
-        <div className="aurora" aria-hidden="true" />
         {/* Skip to content — accessibility */}
         <a href="#main-content" className="skip-to-content">Skip to main content</a>
-        <ScrollProgress />
         <Providers>
           <AdminRouteGuard
             header={<Header />}

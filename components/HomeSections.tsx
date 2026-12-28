@@ -1,111 +1,176 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
-import { Truck, RotateCcw, ShieldCheck, MapPin, PawPrint, Heart } from 'lucide-react'
+import { ArrowRight, HandHeart, MapPin, RefreshCw, Truck } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 import { Reveal } from '@/components/Reveal'
 
 /**
- * Static, factual trust + value sections for the homepage. Copy is intentionally
- * safe (no fabricated stats or reviews). Refine wording anytime.
+ * Home page sections. Copy only states what the shop can stand behind: no
+ * invented numbers, reviews or product claims.
  */
+
+export function SectionHead({ title, note, href, link }: { title: string; note?: string; href?: string; link?: string }) {
+  return (
+    <div className="section-head">
+      <div>
+        <h2>{title}</h2>
+        {note && <p>{note}</p>}
+      </div>
+      {href && link && <Link href={href} className="text-link">{link} <ArrowRight size={16} aria-hidden="true" /></Link>}
+    </div>
+  )
+}
 
 export function TrustBar() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
   const items = [
     { icon: Truck, en: 'Free shipping over $35', zh: '满 $35 免运费' },
-    { icon: RotateCcw, en: '30-day exchanges', zh: '30 天内可换货' },
-    { icon: ShieldCheck, en: 'Secure checkout', zh: '安全结账' },
-    { icon: MapPin, en: 'Ships from the USA', zh: '美国本土发货' },
+    { icon: RefreshCw, en: '30-day exchanges', zh: '30 天内可换货' },
+    { icon: MapPin, en: 'Ships from Arlington, Virginia', zh: '弗吉尼亚州阿灵顿发货' },
+    { icon: HandHeart, en: '1% pledged to animal rescues', zh: '1% 承诺捐给动物救助' },
   ]
   return (
-    <Reveal>
-      <div className="trust-bar">
-        {items.map(({ icon: Icon, en, zh: cn }) => (
-          <span className="trust-item" key={en}>
-            <Icon size={18} strokeWidth={2} aria-hidden="true" />
-            {zh ? cn : en}
-          </span>
-        ))}
-      </div>
-    </Reveal>
-  )
-}
-
-export function ValueMarquee() {
-  const { locale } = useLocale()
-  const zh = locale === 'zh'
-  const phrases = zh
-    ? ['满 $35 免运费', '30 天内可换货', '美国本土发货', '安全结账', '专为猫狗打造', '支持流浪动物']
-    : ['Free shipping over $35', '30-day exchanges', 'Ships from the USA', 'Secure checkout', 'Made for dogs & cats', 'Supporting shelter pets']
-  // Render twice for a seamless -50% loop.
-  const loop = [...phrases, ...phrases]
-  return (
-    <div className="marquee" aria-hidden="true">
-      <div className="marquee-track">
-        {loop.map((p, i) => (
-          <span className="marquee-item" key={i}>
-            {p}
-            <span className="marquee-dot">●</span>
-          </span>
-        ))}
-      </div>
-    </div>
+    <ul className="container trust-bar">
+      {items.map(({ icon: Icon, en, zh: cn }) => (
+        <li key={en}><Icon size={20} strokeWidth={1.5} aria-hidden="true" /> {zh ? cn : en}</li>
+      ))}
+    </ul>
   )
 }
 
 export function ShopByPet() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
-  const tiles = [
-    { href: '/shop?pet=dog', emoji: '🐕', label: zh ? '狗狗专区' : 'For Dogs', cls: 'cat-tile--dogs' },
-    { href: '/shop?pet=cat', emoji: '🐈', label: zh ? '猫咪专区' : 'For Cats', cls: 'cat-tile--cats' },
-    { href: '/new-arrivals', emoji: '✨', label: zh ? '新品上架' : 'New Arrivals', cls: 'cat-tile--new' },
-    { href: '/best-sellers', emoji: '⭐', label: zh ? '人气热销' : 'Best Sellers', cls: 'cat-tile--best' },
+  const pets = [
+    {
+      href: '/shop?pet=dog', image: '/lifestyle/velvet-collar.jpg', position: '50% 30%',
+      title: zh ? '狗狗' : 'For dogs',
+      note: zh ? '项圈、牵引绳、玩具，还有回家后的小窝' : 'Collars, leashes, toys and somewhere soft to land',
+      link: zh ? '选购狗狗用品' : 'Shop Dogs',
+      alt: zh ? '落叶中戴着奶油色丝绒项圈的巧克力色拉布拉多' : 'Chocolate Labrador in a cream velvet collar among autumn leaves',
+    },
+    {
+      href: '/shop?pet=cat', image: '/lifestyle/calming-bed.jpg', position: '60% 40%',
+      title: zh ? '猫咪' : 'For cats',
+      note: zh ? '逗猫棒、猫薄荷小鱼、羊毛球，还有能躲起来的窝' : 'Wands, catnip fish, wool balls and places to hide',
+      link: zh ? '选购猫咪用品' : 'Shop Cats',
+      alt: zh ? '黑猫站在灰色毛绒窝边上' : 'Black cat standing on the edge of a plush grey bed',
+    },
   ]
   return (
-    <Reveal>
-      <div className="cat-tiles">
-        {tiles.map((t) => (
-          <Link key={t.href} href={t.href} className={`cat-tile ${t.cls}`}>
-            <span className="cat-tile-emoji" aria-hidden="true">{t.emoji}</span>
-            <span className="cat-tile-label">{t.label}</span>
-            <span className="cat-tile-sub">{zh ? '去逛逛' : 'Shop now'} →</span>
+    <section className="container pets" aria-label={zh ? '按宠物选购' : 'Shop by pet'}>
+      {pets.map((p) => (
+        <Reveal key={p.href}>
+          <Link href={p.href} className="pet-tile">
+            <Image src={p.image} alt={p.alt} fill sizes="(max-width: 700px) 100vw, 50vw" style={{ objectPosition: p.position }} />
+            <span className="pet-tile-text">
+              <span className="pet-tile-title">{p.title}</span>
+              <span className="pet-tile-note">{p.note}</span>
+              <span className="pet-tile-link">{p.link} <ArrowRight size={16} aria-hidden="true" /></span>
+            </span>
           </Link>
-        ))}
-      </div>
-    </Reveal>
+        </Reveal>
+      ))}
+    </section>
   )
 }
 
-export function WhyPawll() {
+export function ShopByMoment() {
   const { locale } = useLocale()
   const zh = locale === 'zh'
-  const features = [
-    { icon: PawPrint, en: ['Curated for happy pets', 'Toys, collars & leashes chosen for real pets — not shelves.'], zh: ['为快乐宠物精选', '玩具、项圈与牵引绳，为真实的宠物挑选。'] },
-    { icon: Truck, en: ['Fast US shipping', 'Ships quickly from our Virginia warehouse.'], zh: ['美国快速发货', '从弗吉尼亚仓库快速发出。'] },
-    { icon: RotateCcw, en: ['30-day exchange promise', 'Not the right fit? Exchange unused items within 30 days. Damaged or defective? We refund it.'], zh: ['30 天换货承诺', '不合适？未使用的商品 30 天内可换。到货损坏或有质量问题可退款。'] },
-    { icon: Heart, en: ['We love shelter pets', 'We partner with local rescues to help pets find homes.'], zh: ['关爱流浪宠物', '我们与本地救助站合作，帮助宠物找到家。'] },
+  const moments = [
+    { href: '/collections/walk-essentials', image: '/lifestyle/slip-lead.jpg', title: zh ? '出门' : 'Walk', note: zh ? '牵引绳、拾便袋和收纳盒' : 'Leashes, waste bags, holders', alt: zh ? '黑色拉布拉多在门口抬头看着牵引绳' : 'Black Labrador by the door looking up at a slip lead' },
+    { href: '/shop?category=toys', image: '/lifestyle/rope-ball.jpg', title: zh ? '玩耍' : 'Play', note: zh ? '球、飞盘和猫薄荷小鱼' : 'Balls, discs and catnip fish', alt: zh ? '叼着绳球奔跑的澳洲牧羊犬' : 'Australian Shepherd running with a rope ball' },
+    { href: '/collections/pet-beds', image: '/lifestyle/bed-spaniel.jpg', title: zh ? '休息' : 'Rest', note: zh ? '毛绒窝和半封闭小窝' : 'Plush beds and a hideaway cave', alt: zh ? '趴在毛绒窝里的小猎犬' : 'Spaniel puppy resting in a plush bed' },
+    { href: '/collections/gifts-under-15', image: '/lifestyle/wool-balls.jpg', title: zh ? '送礼' : 'Gift', note: zh ? '$15 以下的小心意' : 'Small things under $15', alt: zh ? '灰猫抱着两个羊毛球睡觉' : 'Grey cat asleep with two wool balls' },
   ]
   return (
-    <Reveal>
-      <section className="section-oval section-oval--collections">
-        <span className="home-eyebrow">{zh ? '为什么选择 PawLL' : 'Why PawLL'}</span>
-        <h2 style={{ marginTop: 0 }}>{zh ? '给宠物更好的选择' : 'A better choice for your best friend'}</h2>
-        <div className="info-cards" style={{ marginBottom: 0 }}>
-          {features.map(({ icon: Icon, en, zh: cn }) => {
-            const [title, desc] = zh ? cn : en
-            return (
-              <div className="info-card info-card--interactive" key={title}>
-                <Icon size={28} aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{desc}</p>
-              </div>
-            )
-          })}
+    <section className="container">
+      <SectionHead title={zh ? '为每一刻挑选' : 'For every part of the day'} href="/shop" link={zh ? '全部商品' : 'Shop all'} />
+      <Reveal>
+        <div className="moments">
+          {moments.map((m) => (
+            <Link key={m.href} href={m.href} className="moment">
+              <span className="moment-img"><Image src={m.image} alt={m.alt} fill sizes="(max-width: 900px) 60vw, 25vw" /></span>
+              <span className="moment-title">{m.title}</span>
+              <span className="moment-note">{m.note}</span>
+            </Link>
+          ))}
         </div>
-      </section>
-    </Reveal>
+      </Reveal>
+    </section>
+  )
+}
+
+export function StoryBand() {
+  const { locale } = useLocale()
+  const zh = locale === 'zh'
+  return (
+    <section className="container">
+      <Reveal className="split">
+        <div className="split-img split-img--tall">
+          <Image src="/lifestyle/shock-leash.jpg" alt={zh ? '主人牵着金毛在公园散步' : 'Golden retriever on a walk in the park'} fill sizes="(max-width: 900px) 100vw, 50vw" />
+        </div>
+        <div className="split-text">
+          <h2>{zh ? '一个来自弗吉尼亚的小品牌' : 'A small pet brand from Arlington, Virginia'}</h2>
+          <p>
+            {zh
+              ? '我们的产品不多，但每一件都尽量写清楚：用什么材料、多大尺寸、适合哪些宠物。天然羊毛做的球，竹柄逗猫棒，还有陪你们每天出门的项圈和牵引绳。'
+              : 'Our range is small and specific, and we try to say plainly what each thing is made of, what size it is and which pets it suits. Balls of natural wool, a cat wand with a bamboo handle, and collars and leashes for the walk you take every day.'}
+          </p>
+          <Link href="/about" className="text-link">{zh ? '阅读品牌故事' : 'Read our story'} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </Reveal>
+    </section>
+  )
+}
+
+/** Real shelter photos only here, never generated ones: this is about real animals. */
+export function GivingBand() {
+  const { locale } = useLocale()
+  const zh = locale === 'zh'
+  return (
+    <section className="giving-band">
+      <div className="container">
+        <Reveal className="split">
+          <div className="split-text">
+            <h2>{zh ? '每一笔订单，都有它们的一份' : 'Every order sets something aside for them'}</h2>
+            <p>
+              {zh
+                ? '每笔订单的 1% 会自动计入捐款池，留给动物收容所和救助组织，不需要你多付一分钱。已承诺多少、实际捐出多少，都分开列在公益页面上。'
+                : 'We pledge 1% of every order to animal shelters and rescues, at no extra cost to you. What has been pledged and what has actually been donated are listed separately on our giving page.'}
+            </p>
+            <Link href="/giving" className="btn-secondary">{zh ? '查看公益进展' : 'See where it goes'}</Link>
+          </div>
+          <figure className="giving-photos">
+            <span><Image src="/shelter/shelter-cats-1.jpg" alt={zh ? 'Homeward Trails 救助站的猫咪' : 'Cats at Homeward Trails Animal Rescue'} fill sizes="(max-width: 900px) 60vw, 28vw" /></span>
+            <span><Image src="/shelter/shelter-cats-2.jpg" alt={zh ? 'Homeward Trails 的猫咪在玩耍' : 'A cat playing at Homeward Trails'} fill sizes="(max-width: 900px) 40vw, 20vw" /></span>
+            <figcaption>{zh ? '在弗吉尼亚州 Homeward Trails 动物救助站拍摄' : 'Photographed at Homeward Trails Animal Rescue, Virginia'}</figcaption>
+          </figure>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
+export function QuizBand() {
+  const { locale } = useLocale()
+  const zh = locale === 'zh'
+  return (
+    <section className="container">
+      <Reveal className="quiz-band">
+        <div className="quiz-band-img">
+          <Image src="/lifestyle/jingle-fish.jpg" alt={zh ? '叼着毛绒小鱼的橘猫走过来' : 'Orange cat walking over with a plush fish in its mouth'} fill sizes="(max-width: 900px) 100vw, 40vw" />
+        </div>
+        <div className="quiz-band-text">
+          <h2>{zh ? '不知道从哪里选起？' : 'Not sure where to start?'}</h2>
+          <p>{zh ? '回答几个关于它的小问题，我们帮你挑出合适的商品。' : 'Answer a few questions about your pet and we’ll point you to products that suit them.'}</p>
+          <Link href="/pet-quiz" className="btn-primary">{zh ? '开始宠物问卷' : 'Take the Pet Quiz'}</Link>
+        </div>
+      </Reveal>
+    </section>
   )
 }

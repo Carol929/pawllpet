@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
 import { useAuth } from '@/lib/auth-context'
-import { Search, Package, Truck, CheckCircle, Clock, CreditCard } from 'lucide-react'
+import { Package, Truck, CheckCircle, Clock, CreditCard } from 'lucide-react'
 
 interface OrderData { id: string; status: string; total: number; createdAt: string; trackingNumber?: string; carrier?: string; items: { id: string; name: string; quantity: number; price: number }[] }
 
@@ -60,21 +60,24 @@ export default function TrackOrderPage() {
   return (
     <main className="container page-stack">
       <h1 className="page-title">{locale === 'zh' ? '订单追踪' : 'Track Your Order'}</h1>
-      <p className="page-subtitle">{locale === 'zh' ? '登录后输入订单号查询状态，或在账户页查看全部订单' : 'Sign in, then enter your order ID — or see all your orders in your account'}</p>
+      <p className="page-subtitle">
+        {!authLoading && !user
+          ? (locale === 'zh' ? '订单与你的账户关联，请先登录再查询。' : 'Orders are tied to your account, so please sign in to track one.')
+          : (locale === 'zh' ? '输入订单号查询状态，或在账户页查看全部订单。' : 'Enter your order ID, or see all your orders in your account.')}
+      </p>
 
       {!authLoading && !user ? (
-        <div className="track-signin-prompt">
-          <p>{locale === 'zh' ? '订单与您的账户关联，请先登录再查询。' : 'Orders are tied to your account — please sign in to track one.'}</p>
+        <div>
           <Link href="/auth?tab=login&redirect=%2Ftrack-order" className="btn-primary">{locale === 'zh' ? '登录' : 'Sign In'}</Link>
         </div>
       ) : (
         <div className="track-search">
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={locale === 'zh' ? '输入订单号...' : 'Enter order ID...'} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
-          <button className="btn-primary" onClick={handleSearch} disabled={searching}><Search size={16} /> {searching ? '...' : locale === 'zh' ? '查询' : 'Search'}</button>
+          <input value={query} onChange={e => setQuery(e.target.value)} aria-label={locale === 'zh' ? '订单号' : 'Order ID'} placeholder={locale === 'zh' ? '订单号' : 'Order ID'} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
+          <button className="btn-primary" onClick={handleSearch} disabled={searching}>{searching ? '...' : locale === 'zh' ? '查询' : 'Search'}</button>
         </div>
       )}
 
-      {error && <p className="track-error">{error}</p>}
+      {error && <p className="track-error" role="alert">{error}</p>}
 
       {order && (
         <div className="track-result">
@@ -117,7 +120,7 @@ export default function TrackOrderPage() {
             <h3>{locale === 'zh' ? '订单商品' : 'Items'}</h3>
             {order.items.map(item => (
               <div key={item.id} className="track-item">
-                <span>{item.name} x{item.quantity}</span>
+                <span>{item.name} × {item.quantity}</span>
                 <span>${(item.price * item.quantity).toFixed(2)}</span>
               </div>
             ))}

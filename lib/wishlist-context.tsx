@@ -5,11 +5,13 @@ import { useAuth } from '@/lib/auth-context'
 
 interface WishlistCtx {
   wishlistIds: Set<string>
+  /** False until the signed-in user's saved list has been read. */
+  loaded: boolean
   toggle: (productId: string) => void
   isWished: (productId: string) => boolean
 }
 
-const Ctx = createContext<WishlistCtx>({ wishlistIds: new Set(), toggle: () => {}, isWished: () => false })
+const Ctx = createContext<WishlistCtx>({ wishlistIds: new Set(), loaded: false, toggle: () => {}, isWished: () => false })
 
 const WL_CACHE_KEY = 'pawll-wishlist-cache'
 const WL_CACHE_TTL = 60_000 // 60 seconds
@@ -32,14 +34,12 @@ function setCachedWishlist(ids: string[]) {
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  const [wishlistIds, setWishlistIds] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set()
-    const cached = getCachedWishlist()
-    return cached ? new Set(cached) : new Set()
-  })
+  const userId = user?.id
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set())
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    if (!user) { setWishlistIds(new Set()); return }
+    if (!userId) { setWishlistIds(new Set()); setLoaded(false); return }
     // Use cache on subsequent navigations, refresh in background
     const cached = getCachedWishlist()
     if (cached) setWishlistIds(new Set(cached))
@@ -51,10 +51,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         setCachedWishlist(ids)
       })
       .catch(() => {})
-  }, [user])
+      .finally(() => setLoaded(true))
+  }, [userId])
 
   const toggle = useCallback(async (productId: string) => {
-    if (!user) return
+    if (!userId) return
     const isIn = wishlistIds.has(productId)
     // Optimistic update
     setWishlistIds(prev => {
@@ -81,11 +82,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         return next
       })
     }
-  }, [user, wishlistIds])
+  }, [userId, wishlistIds])
 
   const isWished = useCallback((productId: string) => wishlistIds.has(productId), [wishlistIds])
 
-  return <Ctx.Provider value={{ wishlistIds, toggle, isWished }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ wishlistIds, loaded, toggle, isWished }}>{children}</Ctx.Provider>
 }
 
 export const useWishlist = () => useContext(Ctx)

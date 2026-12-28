@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 
 const US_STATES = [
   { abbr: 'AL', name: 'Alabama' }, { abbr: 'AK', name: 'Alaska' }, { abbr: 'AZ', name: 'Arizona' },
@@ -27,9 +27,11 @@ interface Props {
   onChange: (abbr: string) => void
   placeholder?: string
   className?: string
+  id?: string
 }
 
-export function StateSelect({ value, onChange, placeholder = 'State *', className = '' }: Props) {
+export function StateSelect({ value, onChange, placeholder = 'State *', className = '', id }: Props) {
+  const listId = useId()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(0)
@@ -78,7 +80,12 @@ export function StateSelect({ value, onChange, placeholder = 'State *', classNam
     <div ref={wrapperRef} className={`state-select ${className}`}>
       <input
         ref={inputRef}
+        id={id}
         type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
         placeholder={placeholder}
         value={displayValue}
         onChange={e => { setQuery(e.target.value); if (!open) setOpen(true) }}
@@ -88,7 +95,7 @@ export function StateSelect({ value, onChange, placeholder = 'State *', classNam
         readOnly={false}
       />
       {open && (
-        <div className="state-select-dropdown">
+        <div className="state-select-dropdown" id={listId}>
           {filtered.length > 0 ? filtered.map((s, i) => (
             <button
               key={s.abbr}

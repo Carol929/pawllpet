@@ -30,8 +30,6 @@ export default function GoogleCallbackPage() {
   }, [setAuthUser, router])
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-      <p style={{ fontSize: '1.1rem', color: '#666' }}>Signing you in...</p>
-    </div>
+    <main className="page-loading" role="status"><p>Signing you in…</p></main>
   )
 }

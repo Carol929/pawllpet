@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useLocale } from '@/lib/i18n'
-import { Send, CheckCircle } from 'lucide-react'
+import { CheckCircle } from 'lucide-react'
 
 export default function ContactPage() {
   const { locale } = useLocale()
@@ -51,8 +52,8 @@ export default function ContactPage() {
     return (
       <main className="container page-stack">
         <div className="contact-success">
-          <CheckCircle size={48} />
-          <h1>{zh ? '消息已发送！' : 'Message Sent!'}</h1>
+          <CheckCircle size={40} strokeWidth={1.4} aria-hidden="true" />
+          <h1>{zh ? '消息已发送' : 'Message sent'}</h1>
           <p>{zh ? '我们会通过邮件尽快回复您。' : 'We\'ll get back to you by email as soon as possible.'}</p>
         </div>
       </main>
@@ -61,7 +62,7 @@ export default function ContactPage() {
 
   return (
     <main className="container page-stack">
-      <h1 className="page-title">{zh ? '联系我们' : 'Contact Us'}</h1>
+      <h1 className="page-title">{zh ? '联系我们' : 'Contact us'}</h1>
       <p className="page-subtitle">{zh ? '有任何问题或建议？我们很乐意听到你的声音。' : 'Have questions or suggestions? We\'d love to hear from you.'}</p>
 
       <div className="contact-layout">
@@ -98,23 +99,25 @@ export default function ContactPage() {
           </div>
           {error && <p className="contact-error" role="alert">{error}</p>}
           <button type="submit" className="btn-primary" disabled={sending}>
-            <Send size={16} />
             {sending ? (zh ? '发送中...' : 'Sending...') : (zh ? '发送消息' : 'Send Message')}
           </button>
         </form>
 
         <div className="contact-info">
-          <h3>{zh ? '其他联系方式' : 'Other Ways to Reach Us'}</h3>
-          <div className="contact-info-item">
-            <span style={{ fontSize: '1.1rem' }}>🕐</span>
-            <div>
-              <strong>{zh ? '工作时间' : 'Business Hours'}</strong>
-              <p>{zh ? '周一至周五 9:00-18:00 (EST)' : 'Mon-Fri 9am-6pm EST'}</p>
-            </div>
+          <div>
+            <h2>{zh ? '工作时间' : 'Hours'}</h2>
+            <p>{zh ? '周一至周五 9:00–18:00（美东时间）' : 'Monday to Friday, 9am to 6pm Eastern'}</p>
           </div>
-          <div className="contact-socials">
-            <a href="https://tiktok.com/@pawllpet" target="_blank" rel="noopener noreferrer">TikTok</a>
-            <a href="https://instagram.com/pawllpet" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <div>
+            <h2>{zh ? '也许能更快找到答案' : 'You may find it faster here'}</h2>
+            <p><Link href="/track-order">{zh ? '查询订单' : 'Track an order'}</Link></p>
+            <p><Link href="/faq">{zh ? '常见问题' : 'Frequently asked questions'}</Link></p>
+            <p><Link href="/returns-policy">{zh ? '退换政策' : 'Returns and exchanges'}</Link></p>
+          </div>
+          <div>
+            <h2>{zh ? '社交媒体' : 'Social'}</h2>
+            <p><a href="https://tiktok.com/@pawllpet" target="_blank" rel="noopener noreferrer">TikTok</a></p>
+            <p><a href="https://instagram.com/pawllpet" target="_blank" rel="noopener noreferrer">Instagram</a></p>
           </div>
         </div>
       </div>

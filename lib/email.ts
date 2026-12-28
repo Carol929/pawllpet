@@ -30,6 +30,128 @@ async function deliver(
   if (throwOnError) throw new Error(`Email was not sent: ${error.message}`)
 }
 
+/*
+ * Look of the customer emails. The colours are the storefront palette (cream,
+ * oat, cocoa, caramel). Everything is tables and inline styles because Outlook
+ * on Windows renders with Word: no flexbox, no gradients, no padding on links.
+ * Georgia stands in for the site's display font, which an email cannot load.
+ */
+const CREAM = '#FAF7F2'
+const PAPER = '#FFFDFA'
+const OAT = '#EDE4D7'
+const LINE = '#DDD3C6'
+const COCOA = '#382D27'
+const COCOA_SOFT = '#5A4D44'
+const CARAMEL = '#936044'
+const DISCOUNT_GREEN = '#4C6B45'
+const SERIF = "Georgia,'Times New Roman',serif"
+const SANS = 'Arial,Helvetica,sans-serif'
+
+const TEXT = `margin:0;font-family:${SANS};font-size:15px;line-height:1.65;color:${COCOA};`
+const SMALL = `margin:0;font-family:${SANS};font-size:13px;line-height:1.6;color:${COCOA_SOFT};`
+// Not Georgia: its old-style figures make "10%" read as "1o%".
+const OFFER = `margin:0;font-family:${SANS};font-size:38px;line-height:1.1;font-weight:700;color:${COCOA};`
+const LINK = `color:${CARAMEL};text-decoration:underline;`
+const FOOTER_LINK = `color:${COCOA};text-decoration:none;`
+
+const heading = (html: string) =>
+  `<h1 style="margin:0 0 12px;font-family:${SERIF};font-size:27px;line-height:1.25;font-weight:400;color:${COCOA};">${html}</h1>`
+
+const subheading = (html: string) =>
+  `<h2 style="margin:0 0 8px;font-family:${SERIF};font-size:18px;line-height:1.35;font-weight:400;color:${COCOA};">${html}</h2>`
+
+const paragraph = (html: string) => `<p style="${TEXT}">${html}</p>`
+
+const list = (items: string[]) =>
+  `<ul style="margin:0 0 0 20px;padding:0;font-family:${SANS};font-size:14px;line-height:1.9;color:${COCOA};">${items
+    .map((item) => `<li>${item}</li>`)
+    .join('')}</ul>`
+
+const panel = (html: string, align: 'left' | 'center' = 'left') => `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr><td align="${align}" bgcolor="${OAT}" style="background-color:${OAT};border-radius:10px;padding:22px 20px;text-align:${align};">${html}</td></tr>
+</table>`
+
+const button = (href: string, label: string) => `
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+  <tr><td align="center" bgcolor="${CARAMEL}" style="background-color:${CARAMEL};border-radius:10px;mso-padding-alt:14px 32px;">
+    <a href="${href}" style="display:inline-block;padding:14px 32px;font-family:${SANS};font-size:16px;line-height:1.25;font-weight:700;color:#ffffff;text-decoration:none;">${label}</a>
+  </td></tr>
+</table>`
+
+/** Content that starts a new section under a thin rule. */
+const ruled = (html: string, align: 'left' | 'center' = 'left') => `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr><td align="${align}" style="border-top:1px solid ${LINE};padding-top:22px;text-align:${align};">${html}</td></tr>
+</table>`
+
+const trackingPanel = (label: string, trackingNumber: string, extra = '') =>
+  panel(
+    `<p style="${SMALL}">${label}</p>
+    <p style="margin:6px 0 0;font-family:${SANS};font-size:18px;line-height:1.35;font-weight:700;letter-spacing:.5px;color:${COCOA};word-break:break-all;">${trackingNumber}</p>${extra}`,
+    'center',
+  )
+
+const contactLine = (before: string, after = '') =>
+  `<p style="${SMALL}text-align:center;">${before} <a href="${SUPPORT_URL}" style="${LINK}">${SUPPORT_LABEL}</a>${after}</p>`
+
+const socialLinks = () =>
+  ruled(
+    `<p style="${SMALL}margin-bottom:6px;">Follow us for more pet content!</p>
+    <p style="${SMALL}font-size:14px;"><a href="https://instagram.com/pawllpet" style="${LINK}">Instagram</a> &nbsp;&nbsp; <a href="https://tiktok.com/@pawllpet" style="${LINK}">TikTok</a></p>`,
+    'center',
+  )
+
+const legalLinks = (shopUrl: string) =>
+  `PawLL Pet<br>
+          <a href="${shopUrl}/privacy-policy" style="${FOOTER_LINK}">Privacy</a> &nbsp;|&nbsp;
+          <a href="${shopUrl}/terms-conditions" style="${FOOTER_LINK}">Terms</a> &nbsp;|&nbsp;
+          <a href="${shopUrl}" style="${FOOTER_LINK}">pawllpet.com</a>`
+
+/**
+ * The page every customer email sits in: cocoa header, one table row per
+ * section, oat footer. The logo is a PNG on a solid cocoa ground (email
+ * clients drop SVG, and dark mode can recolour the band behind a transparent
+ * image); when images are blocked its alt text reads as the wordmark.
+ */
+function customerEmail(sections: string[], footer = 'PawLL Pet'): string {
+  const shopUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>PawLL Pet</title>
+</head>
+<body style="margin:0;padding:0;background-color:${CREAM};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CREAM}" style="background-color:${CREAM};">
+  <tr><td align="center" style="padding:24px 8px;">
+    <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPER}" style="width:100%;max-width:600px;background-color:${PAPER};border:1px solid ${LINE};border-radius:14px;border-collapse:separate;overflow:hidden;">
+      <tr>
+        <td align="center" bgcolor="${COCOA}" style="background-color:${COCOA};padding:24px 28px;">
+          <img src="${shopUrl}/brand/email-logo.png" width="150" height="48" alt="PawLL" style="display:block;margin:0 auto;border:0;font-family:${SERIF};font-size:26px;line-height:48px;color:${CREAM};">
+        </td>
+      </tr>
+      <tr><td style="font-size:0;line-height:0;height:32px;">&nbsp;</td></tr>
+${sections.map((html) => `      <tr><td style="padding:0 28px 24px;">${html}</td></tr>`).join('\n')}
+      <tr><td style="font-size:0;line-height:0;height:8px;">&nbsp;</td></tr>
+      <tr>
+        <td align="center" bgcolor="${OAT}" style="background-color:${OAT};padding:22px 28px;text-align:center;">
+          <p style="margin:0 0 6px;font-family:${SERIF};font-size:16px;line-height:1.4;color:${COCOA};">Love for every paw.</p>
+          <p style="${SMALL}font-size:12px;">${footer}</p>
+        </td>
+      </tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>`
+}
+
 export async function sendVerificationEmail(email: string, name: string, code: string): Promise<void> {
   const client = getResend()
   if (!client) {
@@ -41,14 +163,15 @@ export async function sendVerificationEmail(email: string, name: string, code: s
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
     subject: 'Your PawLL Pet verification code',
-    html: `
-      <div style="font-family: Arial, sans-serif; padding: 12px;">
-        <h2>Hi ${name}, verify your email</h2>
-        <p>Use this 6-digit code to verify your PawLL Pet account:</p>
-        <p style="font-size: 32px; font-weight: 700; letter-spacing: 4px;">${code}</p>
-        <p>This code expires in 15 minutes.</p>
-      </div>
-    `,
+    html: customerEmail([
+      heading(`Hi ${name}, verify your email`) +
+        paragraph('Use this 6-digit code to verify your PawLL Pet account:'),
+      panel(
+        `<p style="margin:0;font-family:${SANS};font-size:32px;line-height:1.25;font-weight:700;letter-spacing:6px;color:${COCOA};">${code}</p>`,
+        'center',
+      ),
+      paragraph('This code expires in 15 minutes.'),
+    ]),
   })
 }
 
@@ -64,7 +187,10 @@ export async function sendPasswordResetEmail(email: string, name: string, token:
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
     subject: 'Reset your PawLL Pet password',
-    html: `<p>Hi ${name}, reset your password:</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
+    html: customerEmail([
+      heading(`Hi ${name}, reset your password:`) +
+        `<p style="${TEXT}word-break:break-all;"><a href="${resetUrl}" style="${LINK}">${resetUrl}</a></p>`,
+    ]),
   })
 }
 
@@ -87,66 +213,33 @@ export async function sendFirstOrderPerkEmail(
 
   const shopUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
   const isWelcome = variant === 'welcome'
-  const heading = isWelcome ? `Welcome to the pack, ${name}! 🐾` : `Hi ${name}, your perk is still waiting 🐾`
+  const title = isWelcome ? `Welcome to the pack, ${name}!` : `Hi ${name}, your perk is still waiting`
   const intro = isWelcome
     ? 'Your account is verified — and your welcome perk is already switched on:'
     : 'You created a PawLL account but have not placed your first order yet. Your welcome perk is still active:'
-  // Email-client-safe markup: tables + inline styles only, absolute image URL,
-  // system fonts. Brand palette: navy #1f2e44, gold #D4B28C, cream #faf8f5.
   await deliver(client, 'sendFirstOrderPerkEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
     subject: isWelcome
-      ? 'Welcome to PawLL — 10% off your first order is active 🐾'
-      : 'Your 10% first-order discount is waiting at PawLL 🐾',
-    html: `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#faf8f5;padding:32px 12px;">
-  <tr><td align="center">
-    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #ececec;">
-      <tr>
-        <td style="background-color:#1f2e44;padding:30px 40px;text-align:center;">
-          <img src="${shopUrl}/logo.png" width="76" height="76" alt="PawLL" style="display:inline-block;border-radius:50%;background-color:#ffffff;">
-          <div style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:800;color:#faf8f5;letter-spacing:2px;margin-top:12px;">PawLL</div>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:36px 40px 6px;font-family:Arial,Helvetica,sans-serif;">
-          <h1 style="margin:0 0 12px;font-size:23px;line-height:1.3;color:#1c2333;">${heading}</h1>
-          <p style="margin:0;font-size:15px;line-height:1.65;color:#3c4453;">${intro}</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:24px 40px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            <tr>
-              <td style="background-color:#1f2e44;border-radius:14px;padding:30px 20px;text-align:center;">
-                <div style="font-family:Arial,Helvetica,sans-serif;font-size:38px;font-weight:800;color:#D4B28C;line-height:1;">10% OFF</div>
-                <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#faf8f5;margin-top:10px;">your first order of $50+</div>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:0 40px;font-family:Arial,Helvetica,sans-serif;">
-          <p style="margin:0;font-size:14px;line-height:1.7;color:#3c4453;"><strong style="color:#1c2333;">No code needed</strong> — the discount is applied automatically at checkout. It even stacks with promo codes, and orders over $35 ship free.</p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center" style="padding:28px 40px 38px;">
-          <a href="${shopUrl}/shop" style="display:inline-block;background-color:#D4B28C;color:#1c2333;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;text-decoration:none;padding:15px 46px;border-radius:999px;">Start Shopping</a>
-        </td>
-      </tr>
-      <tr>
-        <td style="background-color:#f5f0ea;padding:20px 40px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#8a8f98;">
-          PawLL Pet · Arlington, VA<br>
-          You are receiving this because you created an account at <a href="${shopUrl}" style="color:#8a6a3f;text-decoration:none;">pawllpet.com</a>.
-        </td>
-      </tr>
-    </table>
-  </td></tr>
-</table>
-    `,
+      ? 'Welcome to PawLL — 10% off your first order is active'
+      : 'Your 10% first-order discount is waiting at PawLL',
+    html: customerEmail(
+      [
+        heading(title) +
+          paragraph(intro),
+        panel(
+          `<p style="${OFFER}">10% OFF</p>
+          <p style="${TEXT}margin-top:8px;">your first order of $50+</p>`,
+          'center',
+        ),
+        paragraph(
+          '<strong>No code needed</strong> — the discount is applied automatically at checkout. It even stacks with promo codes, and orders over $35 ship free.',
+        ),
+        button(`${shopUrl}/shop`, 'Start Shopping'),
+      ],
+      `PawLL Pet · Arlington, VA<br>
+          You are receiving this because you created an account at <a href="${shopUrl}" style="${FOOTER_LINK}">pawllpet.com</a>.`,
+    ),
   })
 }
 
@@ -167,72 +260,34 @@ export async function sendNewsletterWelcomeEmail(email: string): Promise<void> {
   await deliver(client, 'sendNewsletterWelcomeEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
-    subject: 'Welcome to PawLL — 10% off your first order 🐾',
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <!-- Header -->
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Premium Pet Essentials</p>
-        </div>
-
-        <!-- Body -->
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">Welcome to the pack! 🐾</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
-            Thanks for joining our newsletter. Here is a welcome perk for your first order:
-          </p>
-
-          <!-- Perk Card -->
-          <div style="background: linear-gradient(135deg, #fef3e2, #fde8c8); border: 2px solid #D4B28C; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px;">
-            <p style="color: #92600a; font-size: 14px; margin: 0 0 8px;">WELCOME PERK</p>
-            <p style="font-size: 28px; font-weight: 700; color: #1f2e44; letter-spacing: 3px; margin: 0 0 8px;">10% OFF</p>
-            <p style="color: #92600a; font-size: 13px; margin: 0;">your first order of $50 or more</p>
-          </div>
-
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
-            <strong style="color: #1f2e44;">No code needed.</strong> Create your free PawLL account and the discount is applied automatically at checkout on your first order. Orders of $35 or more ship free.
-          </p>
-
-          <!-- CTA Button -->
-          <div style="text-align: center; margin-bottom: 32px;">
-            <a href="${shopUrl}/shop" style="display: inline-block; background: #1f2e44; color: #fff; padding: 14px 36px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
-              Start Shopping
-            </a>
-          </div>
-
-          <!-- What to Expect -->
-          <div style="border-top: 1px solid #ececec; padding-top: 20px; margin-bottom: 20px;">
-            <h3 style="color: #1f2e44; font-size: 16px; margin: 0 0 8px;">As a subscriber, you'll get:</h3>
-            <ul style="color: #555; font-size: 14px; line-height: 2; padding-left: 20px; margin: 0;">
-              <li>Early access to new product drops</li>
-              <li>Exclusive deals and promotions</li>
-              <li>Pet care tips and tricks</li>
-              <li>First look at limited drops</li>
-            </ul>
-          </div>
-
-          <!-- Social -->
-          <div style="text-align: center; padding: 16px 0; border-top: 1px solid #ececec;">
-            <p style="color: #888; font-size: 13px; margin: 0 0 8px;">Follow us for more pet content!</p>
-            <a href="https://instagram.com/pawllpet" style="color: #D4B28C; text-decoration: none; margin: 0 8px; font-size: 14px;">Instagram</a>
-            <a href="https://tiktok.com/@pawllpet" style="color: #D4B28C; text-decoration: none; margin: 0 8px; font-size: 14px;">TikTok</a>
-          </div>
-        </div>
-
-        <!-- Footer -->
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">
-            PawLL Pet | Premium pet essentials with collectible drop energy
-          </p>
-          <p style="color: #666; font-size: 11px; margin: 6px 0 0;">
-            <a href="${shopUrl}/privacy-policy" style="color: #888; text-decoration: none;">Privacy</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}/terms-conditions" style="color: #888; text-decoration: none;">Terms</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}" style="color: #888; text-decoration: none;">pawllpet.com</a>
-          </p>
-        </div>
-      </div>
-    `,
+    subject: 'Welcome to PawLL — 10% off your first order',
+    html: customerEmail(
+      [
+        heading('Welcome to the pack!') +
+          paragraph('Thanks for joining our newsletter. Here is a welcome perk for your first order:'),
+        panel(
+          `<p style="${SMALL}letter-spacing:1px;">WELCOME PERK</p>
+          <p style="${OFFER}margin-top:6px;">10% OFF</p>
+          <p style="${TEXT}margin-top:8px;">your first order of $50 or more</p>`,
+          'center',
+        ),
+        paragraph(
+          '<strong>No code needed.</strong> Create your free PawLL account and the discount is applied automatically at checkout on your first order. Orders of $35 or more ship free.',
+        ),
+        button(`${shopUrl}/shop`, 'Start Shopping'),
+        ruled(
+          subheading("As a subscriber, you'll get:") +
+            list([
+              'Early access to new product drops',
+              'Exclusive deals and promotions',
+              'Pet care tips and tricks',
+              'First look at limited drops',
+            ]),
+        ),
+        socialLinks(),
+      ],
+      legalLinks(shopUrl),
+    ),
   }, { throwOnError: true })
 }
 
@@ -261,102 +316,68 @@ export async function sendOrderConfirmationEmail(
   const shortId = order.orderId.slice(-8).toUpperCase()
   const addr = order.shippingAddress
 
+  const cell = `border-bottom:1px solid ${LINE};padding:10px 0;font-family:${SANS};font-size:14px;line-height:1.5;color:${COCOA};`
+  const headCell = `border-bottom:1px solid ${COCOA};padding:0 0 8px;font-family:${SANS};font-size:13px;line-height:1.5;font-weight:400;color:${COCOA_SOFT};`
   const itemRows = order.items.map(i =>
     `<tr>
-      <td style="padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #333;">${i.name}</td>
-      <td style="padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #555; text-align: center;">${i.quantity}</td>
-      <td style="padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #333; text-align: right;">$${(i.price * i.quantity).toFixed(2)}</td>
+      <td valign="top" style="${cell}">${i.name}</td>
+      <td valign="top" align="center" width="48" style="${cell}text-align:center;">${i.quantity}</td>
+      <td valign="top" align="right" width="72" style="${cell}text-align:right;">$${(i.price * i.quantity).toFixed(2)}</td>
     </tr>`
   ).join('')
+
+  const totalRow = (label: string, amount: string, style = '') =>
+    `<tr>
+      <td style="padding:3px 0;font-family:${SANS};font-size:14px;line-height:1.5;color:${COCOA};${style}">${label}</td>
+      <td align="right" style="padding:3px 0;font-family:${SANS};font-size:14px;line-height:1.5;color:${COCOA};text-align:right;${style}">${amount}</td>
+    </tr>`
+  const totals = [
+    totalRow('Subtotal', `$${order.subtotal.toFixed(2)}`),
+    totalRow('Shipping', order.shipping === 0 ? 'FREE' : '$' + order.shipping.toFixed(2)),
+    totalRow('Tax', `$${order.tax.toFixed(2)}`),
+    order.discountAmount && order.discountAmount > 0
+      ? totalRow(
+          `Discount${order.discountCode ? ` (${order.discountCode})` : ''}`,
+          `-$${order.discountAmount.toFixed(2)}`,
+          `color:${DISCOUNT_GREEN};`,
+        )
+      : '',
+    totalRow('Total', `$${order.total.toFixed(2)}`, 'padding-top:10px;font-size:17px;font-weight:700;'),
+  ].join('')
 
   await deliver(client, 'sendOrderConfirmationEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
-    subject: `Order Confirmed #${shortId} 🎉`,
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <!-- Header -->
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Premium Pet Essentials</p>
-        </div>
-
-        <!-- Body -->
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">Thank you, ${name}!</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
-            Thanks for your order <strong>#${shortId}</strong>! We're preparing it now and will email you a tracking number within <strong>3 business days</strong>.
-          </p>
-
-          <!-- Order Items -->
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-            <thead>
-              <tr style="border-bottom: 2px solid #D4B28C;">
-                <th style="text-align: left; padding: 8px 0; font-size: 13px; color: #888;">Item</th>
-                <th style="text-align: center; padding: 8px 0; font-size: 13px; color: #888;">Qty</th>
-                <th style="text-align: right; padding: 8px 0; font-size: 13px; color: #888;">Price</th>
-              </tr>
-            </thead>
-            <tbody>${itemRows}</tbody>
-          </table>
-
-          <!-- Totals -->
-          <div style="background: #f8f6f2; border-radius: 10px; padding: 16px; margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; font-size: 14px; color: #555; margin-bottom: 6px;">
-              <span>Subtotal</span><span>$${order.subtotal.toFixed(2)}</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: 14px; color: #555; margin-bottom: 6px;">
-              <span>Shipping</span><span>${order.shipping === 0 ? 'FREE' : '$' + order.shipping.toFixed(2)}</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: 14px; color: #555; margin-bottom: 6px;">
-              <span>Tax</span><span>$${order.tax.toFixed(2)}</span>
-            </div>
-            ${order.discountAmount && order.discountAmount > 0 ? `
-            <div style="display: flex; justify-content: space-between; font-size: 14px; color: #2e7d32; margin-bottom: 6px;">
-              <span>Discount${order.discountCode ? ` (${order.discountCode})` : ''}</span><span>-$${order.discountAmount.toFixed(2)}</span>
-            </div>
-            ` : ''}
-            <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; color: #1f2e44; border-top: 1px solid #ddd; padding-top: 10px; margin-top: 6px;">
-              <span>Total</span><span>$${order.total.toFixed(2)}</span>
-            </div>
-          </div>
-
-          <!-- Shipping Address -->
-          <div style="margin-bottom: 24px;">
-            <h3 style="color: #1f2e44; font-size: 15px; margin: 0 0 8px;">Shipping To</h3>
-            <p style="color: #555; font-size: 14px; line-height: 1.6; margin: 0;">
-              ${addr.fullName || name}<br/>
-              ${addr.street || ''}${addr.street2 ? ', ' + addr.street2 : ''}<br/>
-              ${addr.city || ''}, ${addr.state || ''} ${addr.zip || ''}
-            </p>
-          </div>
-
-          <!-- CTA -->
-          <div style="text-align: center; margin-bottom: 32px;">
-            <a href="${shopUrl}/account" style="display: inline-block; background: #1f2e44; color: #fff; padding: 14px 36px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
-              View Order Status
-            </a>
-          </div>
-
-          <p style="color: #888; font-size: 13px; text-align: center;">
-            📦 You'll receive a separate email with your tracking number within 3 business days.<br/>
-            Questions? Contact us at <a href="${SUPPORT_URL}" style="color: #D4B28C;">${SUPPORT_LABEL}</a>
-          </p>
-        </div>
-
-        <!-- Footer -->
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">
-            PawLL Pet | Premium pet essentials with collectible drop energy
-          </p>
-          <p style="color: #666; font-size: 11px; margin: 6px 0 0;">
-            <a href="${shopUrl}/privacy-policy" style="color: #888; text-decoration: none;">Privacy</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}/terms-conditions" style="color: #888; text-decoration: none;">Terms</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}" style="color: #888; text-decoration: none;">pawllpet.com</a>
-          </p>
-        </div>
-      </div>
-    `,
+    subject: `Order Confirmed #${shortId}`,
+    html: customerEmail(
+      [
+        heading(`Thank you, ${name}!`) +
+          paragraph(
+            `Thanks for your order <strong>#${shortId}</strong>! We're preparing it now and will email you a tracking number within <strong>3 business days</strong>.`,
+          ),
+        `<table width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <th align="left" style="${headCell}text-align:left;">Item</th>
+            <th align="center" width="48" style="${headCell}text-align:center;">Qty</th>
+            <th align="right" width="72" style="${headCell}text-align:right;">Price</th>
+          </tr>
+          ${itemRows}
+        </table>`,
+        panel(
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${totals}</table>`,
+        ),
+        subheading('Shipping To') +
+          paragraph(`${addr.fullName || name}<br>
+              ${addr.street || ''}${addr.street2 ? ', ' + addr.street2 : ''}<br>
+              ${addr.city || ''}, ${addr.state || ''} ${addr.zip || ''}`),
+        button(`${shopUrl}/account`, 'View Order Status'),
+        contactLine(
+          `You'll receive a separate email with your tracking number within 3 business days.<br>
+            Questions? Contact us at`,
+        ),
+      ],
+      legalLinks(shopUrl),
+    ),
   })
 }
 
@@ -478,66 +499,24 @@ export async function sendOrderShippedEmail(
   const shopUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pawllpet.com'
   const shortId = order.orderId.slice(-8).toUpperCase()
 
-  const itemList = order.items.map(i =>
-    `<li style="margin-bottom: 4px;">${i.name} <span style="color: #888;">× ${i.quantity}</span></li>`
-  ).join('')
-
   await deliver(client, 'sendOrderShippedEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
-    subject: `Your PawLL order #${shortId} is on the way! 📦`,
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <!-- Header -->
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Premium Pet Essentials</p>
-        </div>
-
-        <!-- Body -->
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">Your order is on the way! 📦</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
-            Hi ${name}, great news — your order <strong>#${shortId}</strong> just shipped! Use the tracking number below to follow it to your door.
-          </p>
-
-          <!-- Tracking Card -->
-          <div style="background: linear-gradient(135deg, #fef3e2, #fde8c8); border: 2px solid #D4B28C; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px;">
-            <p style="color: #92600a; font-size: 13px; margin: 0 0 8px; letter-spacing: 1px;">YOUR TRACKING NUMBER</p>
-            <p style="font-size: 22px; font-weight: 700; color: #1f2e44; letter-spacing: 2px; margin: 0; word-break: break-all;">${order.trackingNumber}</p>
-          </div>
-
-          <!-- Items shipped -->
-          <h3 style="color: #1f2e44; font-size: 15px; margin: 16px 0 8px;">What's in this shipment</h3>
-          <ul style="color: #555; font-size: 14px; line-height: 1.8; padding-left: 20px; margin: 0 0 24px;">
-            ${itemList}
-          </ul>
-
-          <!-- CTA -->
-          <div style="text-align: center; margin-bottom: 32px;">
-            <a href="${shopUrl}/account" style="display: inline-block; background: #1f2e44; color: #fff; padding: 14px 36px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
-              View Order Details
-            </a>
-          </div>
-
-          <p style="color: #888; font-size: 13px; text-align: center;">
-            Questions about your delivery? Contact us at <a href="${SUPPORT_URL}" style="color: #D4B28C;">${SUPPORT_LABEL}</a>
-          </p>
-        </div>
-
-        <!-- Footer -->
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">
-            PawLL Pet | Premium pet essentials with collectible drop energy
-          </p>
-          <p style="color: #666; font-size: 11px; margin: 6px 0 0;">
-            <a href="${shopUrl}/privacy-policy" style="color: #888; text-decoration: none;">Privacy</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}/terms-conditions" style="color: #888; text-decoration: none;">Terms</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}" style="color: #888; text-decoration: none;">pawllpet.com</a>
-          </p>
-        </div>
-      </div>
-    `,
+    subject: `Your PawLL order #${shortId} is on the way!`,
+    html: customerEmail(
+      [
+        heading('Your order is on the way!') +
+          paragraph(
+            `Hi ${name}, great news — your order <strong>#${shortId}</strong> just shipped! Use the tracking number below to follow it to your door.`,
+          ),
+        trackingPanel('YOUR TRACKING NUMBER', order.trackingNumber),
+        subheading("What's in this shipment") +
+          list(order.items.map((i) => `${i.name} <span style="color:${COCOA_SOFT};white-space:nowrap;">× ${i.quantity}</span>`)),
+        button(`${shopUrl}/account`, 'View Order Details'),
+        contactLine('Questions about your delivery? Contact us at'),
+      ],
+      legalLinks(shopUrl),
+    ),
   })
 }
 
@@ -662,46 +641,22 @@ export async function sendOrderCancellationResultEmail(
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
     subject: `${r.title} - Order #${shortId}`,
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Premium Pet Essentials</p>
-        </div>
-
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">${r.title}</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
-            Hi ${name}, we've processed your cancellation request for order <strong>#${shortId}</strong>.
-          </p>
-
-          <div style="background: #f8f6f2; border-radius: 10px; padding: 16px; margin-bottom: 20px; font-size: 14px; color: #333; line-height: 1.6;">
-            ${r.body}
-          </div>
-
-          ${payload.adminNote ? `
-          <h3 style="color: #1f2e44; font-size: 14px; margin: 20px 0 6px;">Note from our team</h3>
-          <div style="background: #fffaf0; border-left: 4px solid #D4B28C; padding: 12px 16px; font-size: 14px; color: #333; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(payload.adminNote)}</div>
-          ` : ''}
-
-          <div style="text-align: center; margin: 32px 0;">
-            <a href="${shopUrl}/account#orders" style="display: inline-block; background: #1f2e44; color: #fff; padding: 14px 36px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
-              View My Orders
-            </a>
-          </div>
-
-          <p style="color: #888; font-size: 13px; text-align: center; margin-top: 24px;">
-            Questions? Contact us at <a href="${SUPPORT_URL}" style="color: #D4B28C;">${SUPPORT_LABEL}</a>
-          </p>
-        </div>
-
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">
-            PawLL Pet | Premium pet essentials with collectible drop energy
-          </p>
-        </div>
-      </div>
-    `,
+    html: customerEmail([
+      heading(r.title) +
+        paragraph(`Hi ${name}, we've processed your cancellation request for order <strong>#${shortId}</strong>.`),
+      panel(paragraph(r.body)),
+      ...(payload.adminNote
+        ? [
+            subheading('Note from our team') +
+              // <br> rather than white-space: Outlook ignores pre-wrap.
+              `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr><td style="border-left:3px solid ${CARAMEL};padding:4px 0 4px 16px;">${paragraph(escapeHtml(payload.adminNote).replace(/\r?\n/g, '<br>'))}</td></tr>
+        </table>`,
+          ]
+        : []),
+      button(`${shopUrl}/account#orders`, 'View My Orders'),
+      contactLine('Questions? Contact us at'),
+    ]),
   })
 }
 
@@ -721,72 +676,33 @@ export async function sendQuizGiftEmail(email: string, name: string, giftName: s
   await deliver(client, 'sendQuizGiftEmail', {
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
-    subject: 'Your Free Gift is Waiting! 🎁',
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <!-- Header -->
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Premium Pet Essentials</p>
-        </div>
-
-        <!-- Body -->
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">Hi ${name}! 🎉</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
-            Thanks for completing our Pet Quiz! We've added a special free gift to your cart:
-          </p>
-
-          <!-- Gift Card -->
-          <div style="background: linear-gradient(135deg, #fef3e2, #fde8c8); border: 2px solid #D4B28C; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
-            <p style="font-size: 32px; margin: 0;">🎁</p>
-            <h3 style="color: #1f2e44; margin: 8px 0 4px; font-size: 18px;">${giftName}</h3>
-            <p style="color: #92600a; font-size: 14px; margin: 0;">FREE with any purchase of $10 or more</p>
-          </div>
-
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
-            Your gift is already in your cart! Just add $10+ of products you love, and it's yours — completely free.
-          </p>
-
-          <!-- CTA Button -->
-          <div style="text-align: center; margin-bottom: 32px;">
-            <a href="${shopUrl}/shop" style="display: inline-block; background: #1f2e44; color: #fff; padding: 14px 36px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
-              Shop Now & Claim Your Gift
-            </a>
-          </div>
-
-          <!-- Recommendations -->
-          <div style="border-top: 1px solid #ececec; padding-top: 20px; margin-bottom: 20px;">
-            <h3 style="color: #1f2e44; font-size: 16px; margin: 0 0 8px;">Based on your quiz results, we recommend:</h3>
-            <ul style="color: #555; font-size: 14px; line-height: 2; padding-left: 20px; margin: 0;">
-              <li>Cozy beds & caves for rest time</li>
-              <li>Fun toys to keep your pet active</li>
-              <li>Collars & leashes for stylish walks</li>
-              <li>Waste bags & holders for cleaner outings</li>
-            </ul>
-          </div>
-
-          <!-- Social -->
-          <div style="text-align: center; padding: 16px 0; border-top: 1px solid #ececec;">
-            <p style="color: #888; font-size: 13px; margin: 0 0 8px;">Follow us for more pet content!</p>
-            <a href="https://instagram.com/pawllpet" style="color: #D4B28C; text-decoration: none; margin: 0 8px; font-size: 14px;">Instagram</a>
-            <a href="https://tiktok.com/@pawllpet" style="color: #D4B28C; text-decoration: none; margin: 0 8px; font-size: 14px;">TikTok</a>
-          </div>
-        </div>
-
-        <!-- Footer -->
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">
-            PawLL Pet | Premium pet essentials with collectible drop energy
-          </p>
-          <p style="color: #666; font-size: 11px; margin: 6px 0 0;">
-            <a href="${shopUrl}/privacy-policy" style="color: #888; text-decoration: none;">Privacy</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}/terms-conditions" style="color: #888; text-decoration: none;">Terms</a> &nbsp;|&nbsp;
-            <a href="${shopUrl}" style="color: #888; text-decoration: none;">pawllpet.com</a>
-          </p>
-        </div>
-      </div>
-    `,
+    subject: 'Your Free Gift is Waiting!',
+    html: customerEmail(
+      [
+        heading(`Hi ${name}!`) +
+          paragraph("Thanks for completing our Pet Quiz! We've added a special free gift to your cart:"),
+        panel(
+          `<p style="margin:0 0 6px;font-family:${SERIF};font-size:24px;line-height:1.3;color:${COCOA};">${giftName}</p>
+          <p style="${TEXT}font-size:14px;">FREE with any purchase of $10 or more</p>`,
+          'center',
+        ),
+        paragraph(
+          "Your gift is already in your cart! Just add $10+ of products you love, and it's yours — completely free.",
+        ),
+        button(`${shopUrl}/shop`, 'Shop Now &amp; Claim Your Gift'),
+        ruled(
+          subheading('Based on your quiz results, we recommend:') +
+            list([
+              'Cozy beds &amp; caves for rest time',
+              'Fun toys to keep your pet active',
+              'Collars &amp; leashes for stylish walks',
+              'Waste bags &amp; holders for cleaner outings',
+            ]),
+        ),
+        socialLinks(),
+      ],
+      legalLinks(shopUrl),
+    ),
   })
 }
 
@@ -819,44 +735,25 @@ export async function sendShippingNotificationEmail(
     from: `${process.env.EMAIL_FROM_NAME || 'PawLL Pet'} <${process.env.EMAIL_FROM || 'noreply@pawllpet.com'}>`,
     to: email,
     subject: `Your PawLL order #${shortId} is on the way`,
-    html: `
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8;">
-        <div style="background: #1f2e44; padding: 24px 32px; text-align: center;">
-          <h1 style="color: #D4B28C; margin: 0; font-size: 24px; letter-spacing: 1px;">PawLL Pet</h1>
-          <p style="color: #e5e7eb; margin: 6px 0 0; font-size: 13px;">Your order is on the way</p>
-        </div>
-        <div style="padding: 32px;">
-          <h2 style="color: #1f2e44; margin: 0 0 8px; font-size: 22px;">Hi ${name},</h2>
-          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
-            Good news — order <strong>#${shortId}</strong> has shipped via <strong>${carrierUpper}</strong>.
-          </p>
-
-          <div style="background: #f8f6f2; border-radius: 10px; padding: 20px; margin-bottom: 24px;">
-            <div style="font-size: 13px; color: #888; margin-bottom: 6px;">Tracking number</div>
-            <div style="font-size: 18px; color: #1f2e44; font-weight: 600; font-family: 'Courier New', monospace; letter-spacing: 1px;">
-              ${data.trackingNumber}
-            </div>
-            ${data.estimatedDelivery ? `<div style="font-size: 13px; color: #555; margin-top: 10px;">Estimated delivery: <strong>${data.estimatedDelivery}</strong></div>` : ''}
-          </div>
-
-          <div style="text-align: center; margin-bottom: 24px;">
-            <a href="${data.trackingUrl}" style="display: inline-block; background: #D4B28C; color: #1f2e44; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
-              Track Package →
-            </a>
-          </div>
-
-          <p style="color: #888; font-size: 13px; line-height: 1.6; text-align: center;">
-            Questions? Contact us at <a href="${SUPPORT_URL}" style="color: #1f2e44;">${SUPPORT_LABEL}</a>.
-          </p>
-        </div>
-        <div style="background: #1f2e44; padding: 16px 32px; text-align: center;">
-          <p style="color: #888; font-size: 12px; margin: 0;">PawLL Pet | Premium pet essentials</p>
-          <p style="color: #666; font-size: 11px; margin: 6px 0 0;">
-            <a href="${shopUrl}" style="color: #888; text-decoration: none;">pawllpet.com</a>
-          </p>
-        </div>
-      </div>
-    `,
+    html: customerEmail(
+      [
+        heading('Your order is on the way') +
+          paragraph(
+            `Hi ${name},<br>Good news — order <strong>#${shortId}</strong> has shipped via <strong>${carrierUpper}</strong>.`,
+          ),
+        trackingPanel(
+          'Tracking number',
+          data.trackingNumber,
+          data.estimatedDelivery
+            ? `<p style="${SMALL}margin-top:8px;">Estimated delivery: <strong>${data.estimatedDelivery}</strong></p>`
+            : '',
+        ),
+        button(data.trackingUrl, 'Track Package →'),
+        contactLine('Questions? Contact us at', '.'),
+      ],
+      `PawLL Pet<br>
+          <a href="${shopUrl}" style="${FOOTER_LINK}">pawllpet.com</a>`,
+    ),
   })
 }
 

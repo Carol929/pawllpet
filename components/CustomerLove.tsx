@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Star } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 import { Reveal } from '@/components/Reveal'
+import { SectionHead } from '@/components/HomeSections'
 
 interface RecentReview {
   id: string
@@ -38,28 +39,26 @@ export function CustomerLove() {
   if (reviews.length < MIN_REVIEWS) return null
 
   return (
-    <Reveal>
-      <section className="section-oval section-oval--collections">
-        <span className="home-eyebrow">{zh ? '真实评价' : 'Real reviews'}</span>
-        <h2 style={{ marginTop: 0 }}>{zh ? '养宠人怎么说' : 'What pet parents are saying'}</h2>
-        <div className="review-wall">
-          {reviews.map((r) => (
-            <figure className="review-card" key={r.id}>
-              <div className="review-stars" aria-label={`${r.rating} out of 5 stars`}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Star key={n} size={14} fill={n <= r.rating ? '#D4B28C' : 'none'} color="#D4B28C" aria-hidden="true" />
-                ))}
-              </div>
-              {r.title && <figcaption className="review-title">{r.title}</figcaption>}
-              {r.body && <blockquote className="review-body">“{r.body}”</blockquote>}
-              <div className="review-meta">
-                <span className="review-author">{r.author}</span>
-                <Link href={`/products/${r.product.slug}`} className="review-product">{r.product.name}</Link>
-              </div>
-            </figure>
-          ))}
-        </div>
-      </section>
-    </Reveal>
+    <section className="container">
+      <SectionHead title={zh ? '养宠人怎么说' : 'From people who bought it'} />
+      <Reveal className="review-wall">
+        {reviews.map((r) => (
+          <figure className="review-card" key={r.id}>
+            <div className="review-stars" role="img" aria-label={`${r.rating} out of 5 stars`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star key={n} size={15} strokeWidth={1.5} fill={n <= r.rating ? 'currentColor' : 'none'} aria-hidden="true" />
+              ))}
+            </div>
+            <blockquote>
+              {r.title && <p className="review-title">{r.title}</p>}
+              {r.body && <p className="review-body">{r.body}</p>}
+            </blockquote>
+            <figcaption>
+              {r.author}, <Link href={`/products/${r.product.slug}`}>{r.product.name}</Link>
+            </figcaption>
+          </figure>
+        ))}
+      </Reveal>
+    </section>
   )
 }

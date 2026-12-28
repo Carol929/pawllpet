@@ -1,22 +1,27 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { PageBanner } from '@/components/PageBanner'
 import { ProductGrid } from '@/components/ProductGrid'
 import { ProductGridSkeleton } from '@/components/ProductGridSkeleton'
 import { useProducts, type InitialProducts } from '@/lib/use-products'
 import { useLocale } from '@/lib/i18n'
 import { Product } from '@/lib/product-types'
+import { listingPhotos } from '@/lib/collection-photos'
 import {
   SHOP_CATEGORY_SECTIONS,
   SHOP_PAGE_SIZE,
+  SHOP_PRICE_RANGES,
+  groupIntoSections,
   isSectionedMode,
   readShopQuery,
   shopListParams,
   shopPetAllParams,
   shopSectionParams,
 } from '@/lib/shop-params'
-import { SlidersHorizontal, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface Category { id: string; name: string; slug: string }
 
@@ -49,12 +54,10 @@ const fetchProducts = (params: Record<string, string>): Promise<Product[]> =>
 
 export function ShopContent({ initial }: { initial?: ShopInitial }) {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const { locale } = useLocale()
   const en = locale !== 'zh'
 
   const [categories, setCategories] = useState<Category[]>(initial?.categories ?? [])
-  const [showFilters, setShowFilters] = useState(false)
 
   // Read filters from URL
   const query = useMemo(() => readShopQuery((key) => searchParams.get(key)), [searchParams])
@@ -139,164 +142,117 @@ export function ShopContent({ initial }: { initial?: ShopInitial }) {
     window.history.pushState(null, '', `/shop?${p.toString()}`)
   }, [searchParams])
 
-  const activeFilterCount = [cat, minP, maxP].filter(Boolean).length
+  // Back to the top of the list: the buttons are at the bottom of it.
+  function goToPage(next: number) {
+    updateUrl({ page: String(next) })
+    window.scrollTo({ top: 0 })
+  }
 
-  const petLabel = pet === 'dog' || pet === 'Dog' ? (en ? 'Dogs' : '狗狗') : pet === 'cat' || pet === 'Cat' ? (en ? 'Cats' : '猫猫') : ''
+  const petKey = pet.toLowerCase() === 'dog' ? 'dog' : pet.toLowerCase() === 'cat' ? 'cat' : ''
+  const catName = categories.find(c => c.slug === cat)?.name ?? cat.replace(/-/g, ' ')
+  const photo = petKey ? listingPhotos[petKey] : undefined
+  const title = q ? (en ? `Results for “${q}”` : `“${q}”的搜索结果`)
+    : cat && petKey ? (en ? `${petKey === 'dog' ? 'Dog' : 'Cat'} ${catName.toLowerCase()}` : `${petKey === 'dog' ? '狗狗' : '猫咪'} ${catName}`)
+    : cat ? catName
+    : petKey === 'dog' ? (en ? 'For dogs' : '狗狗用品')
+    : petKey === 'cat' ? (en ? 'For cats' : '猫咪用品')
+    : en ? 'Shop all' : '全部商品'
+  const intro = !sectionedMode ? undefined
+    : petKey === 'dog' ? (en ? 'Collars and leashes for the walk, toys for the yard, and a soft place to land afterwards.' : '出门用的项圈和牵引绳，院子里玩的玩具，还有回家后的小窝。')
+    : petKey === 'cat' ? (en ? 'Something to chase, something to carry around, and somewhere to hide.' : '有得追，有得叼，还有地方躲。')
+    : undefined
 
-  // Sections that actually have products (an empty category is not shown).
-  const filledSections = SHOP_CATEGORY_SECTIONS.filter(sec => (sectionData[sec.slug] || []).length > 0)
+  const { sections, rest } = useMemo(() => groupIntoSections(sectionData, allPetProducts), [sectionData, allPetProducts])
+  const count = sectionedMode ? sections.reduce((n, s) => n + s.products.length, rest.length) : total
+  const busy = sectionedMode ? sectionLoading : loading
+
+  const range = SHOP_PRICE_RANGES.findIndex(r => r.min === minP && r.max === maxP)
+  const customRange = range === -1 && (minP || maxP)
+  const filtered = !!(cat || minP || maxP)
+
+  function pickPrice(value: string) {
+    if (value === 'custom') return
+    const r = SHOP_PRICE_RANGES[Number(value)]
+    updateUrl({ minPrice: r?.min ?? '', maxPrice: r?.max ?? '', page: '1' })
+  }
+
+  const pets = [
+    { value: '', label: en ? 'All' : '全部' },
+    { value: 'dog', label: en ? 'Dogs' : '狗狗' },
+    { value: 'cat', label: en ? 'Cats' : '猫咪' },
+  ]
 
   return (
-    <main className="container page-stack">
-      <div className="shop-header">
-        <h1>
-          {q ? `${en ? 'Search' : '搜索'}: "${q}"`
-            : sectionedMode ? `${en ? 'Shop for' : '购物'} ${petLabel}`
-            : en ? 'Shop All' : '全部商品'}
-        </h1>
-        <div className="shop-controls">
-          {!sectionedMode && (
-            <button className="shop-filter-toggle" onClick={() => setShowFilters(!showFilters)}>
-              <SlidersHorizontal size={16} />
-              {en ? 'Filters' : '筛选'}
-              {activeFilterCount > 0 && <span className="shop-filter-badge">{activeFilterCount}</span>}
-            </button>
+    <main className="container listing">
+      <PageBanner title={title} intro={intro} photo={photo?.src} alt={photo && (en ? photo.alt : photo.altZh)} position={photo?.position} />
+
+      <div className="shop-toolbar">
+        <div className="shop-toolbar-chips">
+          <div className="chips" role="group" aria-label={en ? 'Pet' : '宠物'}>
+            {pets.map(p => (
+              <button key={p.value} type="button" className="chip" aria-pressed={petKey === p.value} onClick={() => updateUrl({ pet: p.value, page: '1' })}>{p.label}</button>
+            ))}
+          </div>
+          {categories.length > 0 && (
+            <div className="chips" role="group" aria-label={en ? 'Category' : '分类'}>
+              {categories.map(c => (
+                <button key={c.id} type="button" className="chip" aria-pressed={cat === c.slug} onClick={() => updateUrl({ category: cat === c.slug ? '' : c.slug, page: '1' })}>{c.name}</button>
+              ))}
+            </div>
           )}
-          <select className="shop-sort" value={sort} onChange={e => updateUrl({ sort: e.target.value, page: '1' })} aria-label={en ? 'Sort products' : '商品排序'}>
+        </div>
+        <div className="shop-toolbar-selects">
+          {/* The sections of the by-pet page are not filtered by price. */}
+          {!sectionedMode && (
+            <select className="select" value={customRange ? 'custom' : String(range)} onChange={e => pickPrice(e.target.value)} aria-label={en ? 'Price' : '价格'}>
+              <option value="-1">{en ? 'Any price' : '全部价格'}</option>
+              {SHOP_PRICE_RANGES.map((r, i) => <option key={r.en} value={i}>{en ? r.en : r.zh}</option>)}
+              {customRange && <option value="custom">{`$${minP || '0'} – ${maxP ? `$${maxP}` : '…'}`}</option>}
+            </select>
+          )}
+          <select className="select" value={sort} onChange={e => updateUrl({ sort: e.target.value, page: '1' })} aria-label={en ? 'Sort products' : '商品排序'}>
             {sortOptions.map(o => <option key={o.value} value={o.value}>{en ? o.en : o.zh}</option>)}
           </select>
         </div>
       </div>
 
-      {/* Sectioned mode: categories as sections */}
-      {sectionedMode ? (
-        <div className="shop-sections">
-          {sectionLoading ? (
-            <ProductGridSkeleton count={8} />
-          ) : (
-            <>
-              {/* Quick nav */}
-              {filledSections.length > 1 && (
-                <nav className="shop-section-nav">
-                  {filledSections.map(sec => (
-                    <a key={sec.slug} href={`#${sec.slug}`} className="shop-section-nav-link"
-                      onClick={e => {
-                        e.preventDefault()
-                        const el = document.getElementById(sec.slug)
-                        if (el) el.scrollIntoView({ behavior: 'smooth' })
-                      }}>
-                      {en ? sec.en : sec.zh}
-                    </a>
-                  ))}
-                </nav>
-              )}
+      <p className="listing-count" aria-live="polite">
+        {busy ? (en ? 'Loading…' : '加载中…') : `${count} ${en ? (count === 1 ? 'product' : 'products') : '件商品'}`}
+        {filtered && <button type="button" className="listing-clear" onClick={() => updateUrl({ category: '', minPrice: '', maxPrice: '', page: '1' })}>{en ? 'Clear filters' : '清除筛选'}</button>}
+      </p>
 
-              {filledSections.map(sec => (
-                <section key={sec.slug} className="shop-category-section">
-                  <h2 id={sec.slug} className="shop-section-title">{en ? sec.en : sec.zh}</h2>
-                  <ProductGrid items={sectionData[sec.slug] || []} />
-                </section>
-              ))}
-              {(() => {
-                const shownIds = new Set(
-                  filledSections.flatMap(sec => (sectionData[sec.slug] || []).map(p => p.id))
-                )
-                const remaining = allPetProducts.filter(p => !shownIds.has(p.id))
-                if (remaining.length === 0) {
-                  return filledSections.length === 0
-                    ? <p className="shop-section-empty">{en ? 'No products yet' : '暂无商品'}</p>
-                    : null
-                }
-                return (
-                  <section id="all-products" className="shop-category-section">
-                    <h2 className="shop-section-title">{en ? 'All Products' : '全部商品'}</h2>
-                    <ProductGrid items={remaining} />
-                  </section>
-                )
-              })()}
-            </>
+      {busy ? (
+        <ProductGridSkeleton count={8} />
+      ) : count === 0 ? (
+        <div className="page-empty">
+          <p>{en ? 'Nothing matches those filters.' : '没有找到匹配的商品'}</p>
+          <Link href="/shop" className="btn-primary">{en ? 'See everything' : '查看全部商品'}</Link>
+        </div>
+      ) : sectionedMode ? (
+        <div className="shop-sections">
+          {sections.map(sec => (
+            <section key={sec.slug} id={sec.slug}>
+              <h2>{en ? sec.en : sec.zh}</h2>
+              <ProductGrid items={sec.products} />
+            </section>
+          ))}
+          {rest.length > 0 && (
+            <section id="all-products">
+              {sections.length > 0 && <h2>{en ? 'More to see' : '更多商品'}</h2>}
+              <ProductGrid items={rest} />
+            </section>
           )}
         </div>
       ) : (
-        /* Normal mode: single list with filters */
-        <div className={`shop-layout ${showFilters ? 'shop-layout--filters-open' : ''}`}>
-          <aside className={`shop-filters ${showFilters ? 'shop-filters--open' : ''}`}>
-            <div className="shop-filters-header">
-              <h3>{en ? 'Filters' : '筛选'}</h3>
-              <button className="shop-filters-close" onClick={() => setShowFilters(false)} aria-label={en ? 'Close filters' : '关闭筛选'}><X size={18} /></button>
-            </div>
+        <ProductGrid items={products} />
+      )}
 
-            {categories.length > 0 && (
-              <div className="filter-group">
-                <h4>{en ? 'Category' : '分类'}</h4>
-                {categories.map(c => (
-                  <label key={c.id} className="filter-checkbox">
-                    <input type="radio" name="cat" checked={cat === c.slug} onChange={() => updateUrl({ category: cat === c.slug ? '' : c.slug, page: '1' })} />
-                    <span>{c.name}</span>
-                  </label>
-                ))}
-                {cat && <button className="filter-clear" onClick={() => updateUrl({ category: '', page: '1' })}>{en ? 'Clear' : '清除'}</button>}
-              </div>
-            )}
-
-            <div className="filter-group">
-              <h4>{en ? 'Price Range' : '价格范围'}</h4>
-              <div className="filter-price-inputs">
-                <input type="number" placeholder="Min" value={minP} onChange={e => updateUrl({ minPrice: e.target.value, page: '1' })} min="0" step="1" />
-                <span>—</span>
-                <input type="number" placeholder="Max" value={maxP} onChange={e => updateUrl({ maxPrice: e.target.value, page: '1' })} min="0" step="1" />
-              </div>
-            </div>
-
-            {activeFilterCount > 0 && (
-              <button className="filter-clear-all" onClick={() => updateUrl({ category: '', minPrice: '', maxPrice: '', page: '1' })}>
-                {en ? 'Clear All Filters' : '清除所有筛选'}
-              </button>
-            )}
-          </aside>
-
-          <div className="shop-products">
-            <div className="shop-results-count">
-              {total} {en ? (total === 1 ? 'product' : 'products') : '个商品'}
-            </div>
-
-            {loading ? (
-              <ProductGridSkeleton count={SHOP_PAGE_SIZE} />
-            ) : products.length > 0 ? (
-              <ProductGrid items={products} />
-            ) : (
-              <div className="shop-empty">
-                <p>{en ? 'No products found matching your filters.' : '没有找到匹配的商品'}</p>
-                <button className="btn-secondary" onClick={() => router.push('/shop')}>
-                  {en ? 'Clear Filters' : '清除筛选'}
-                </button>
-              </div>
-            )}
-
-            {totalPages > 1 && (
-              <div className="shop-pagination">
-                <button disabled={page <= 1} onClick={() => updateUrl({ page: String(page - 1) })}>
-                  <ChevronLeft size={16} /> {en ? 'Prev' : '上一页'}
-                </button>
-                <div className="shop-pagination-pages">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(p => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                    .map((p, idx, arr) => (
-                      <span key={p}>
-                        {idx > 0 && arr[idx - 1] !== p - 1 && <span className="shop-pagination-dots">...</span>}
-                        <button className={`shop-page-btn ${p === page ? 'shop-page-btn--active' : ''}`} onClick={() => updateUrl({ page: String(p) })}>
-                          {p}
-                        </button>
-                      </span>
-                    ))}
-                </div>
-                <button disabled={page >= totalPages} onClick={() => updateUrl({ page: String(page + 1) })}>
-                  {en ? 'Next' : '下一页'} <ChevronRight size={16} />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      {!sectionedMode && totalPages > 1 && (
+        <nav className="pagination" aria-label={en ? 'Pages' : '分页'}>
+          <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft size={18} aria-hidden="true" /> {en ? 'Previous' : '上一页'}</button>
+          <span>{en ? `Page ${page} of ${totalPages}` : `第 ${page} 页，共 ${totalPages} 页`}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>{en ? 'Next' : '下一页'} <ChevronRight size={18} aria-hidden="true" /></button>
+        </nav>
       )}
     </main>
   )

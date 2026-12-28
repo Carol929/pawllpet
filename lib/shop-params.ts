@@ -47,6 +47,35 @@ export function isSectionedMode(query: ShopQuery): boolean {
   return !!query.pet && !query.cat && !query.q
 }
 
+/**
+ * Splits the by-pet page into its sections with every product in exactly one
+ * place. A product can be filed under two categories; it then shows in the
+ * first section only. The section queries are capped, so items they left out
+ * are added from `all`; whatever no section covers comes back as `rest`.
+ */
+export function groupIntoSections<T extends { id: string; category: string; categories?: string[] }>(
+  data: Record<string, T[]>,
+  all: T[],
+): { sections: { slug: string; en: string; zh: string; products: T[] }[]; rest: T[] } {
+  const shown = new Set<string>()
+  const sections = SHOP_CATEGORY_SECTIONS.map((section) => {
+    const listed = data[section.slug] || []
+    const more = all.filter((p) => (p.category === section.slug || p.categories?.includes(section.slug)) && !listed.some((l) => l.id === p.id))
+    const products = [...listed, ...more].filter((p) => !shown.has(p.id))
+    products.forEach((p) => shown.add(p.id))
+    return { ...section, products }
+  }).filter((section) => section.products.length > 0)
+  return { sections, rest: all.filter((p) => !shown.has(p.id)) }
+}
+
+/** Price ranges offered in the toolbar; the URL can still hold any other range. */
+export const SHOP_PRICE_RANGES = [
+  { min: '', max: '10', en: 'Under $10', zh: '$10 以下' },
+  { min: '10', max: '25', en: '$10 to $25', zh: '$10 到 $25' },
+  { min: '25', max: '50', en: '$25 to $50', zh: '$25 到 $50' },
+  { min: '50', max: '', en: '$50 and up', zh: '$50 以上' },
+]
+
 /** Params for the paginated list (normal mode) — passed to /api/products as-is. */
 export function shopListParams(query: ShopQuery): Record<string, string> {
   const params: Record<string, string> = { pageSize: String(SHOP_PAGE_SIZE), page: String(query.page) }
