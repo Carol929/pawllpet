@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { activeSale, salePrice } from '@/lib/sale'
 import { requireUser } from '@/lib/user-auth'
 import { withBuyerRatings } from '@/lib/verified-reviews'
 
@@ -24,12 +25,13 @@ export async function GET(request: NextRequest) {
     orderBy: { createdAt: 'desc' },
   })
 
+  const sale = activeSale()
   const products = items.map(w => ({
     id: w.product.id,
     slug: w.product.slug,
     name: w.product.name,
     subtitle: w.product.subtitle,
-    price: w.product.price,
+    price: salePrice(w.product.price, sale),
     image: w.product.images[0]?.url || '/product-placeholder.svg',
     category: w.product.category.slug,
     petType: w.product.petType,

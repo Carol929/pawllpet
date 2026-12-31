@@ -7,6 +7,7 @@
  */
 
 import type { Product } from '@/lib/product-types'
+import type { Sale } from '@/lib/sale'
 import { FREE_STANDARD_THRESHOLD, RESTRICTED_STATES, isFreeShippingSlug } from '@/lib/shipping-rates'
 
 export const DEFAULT_BRAND = 'PawLL'
@@ -130,7 +131,9 @@ function freeShippingDetails(slug: string, price: number): Record<string, unknow
 
 const availability = (stock: number | undefined | null) => ((stock ?? 0) > 0 ? IN_STOCK : OUT_OF_STOCK)
 
-function buildOffers(product: Product, url: string): Record<string, unknown> | undefined {
+function buildOffers(product: Product, url: string, sale: Sale | null): Record<string, unknown> | undefined {
+  // A sale price is only good until the sale ends; say so next to it.
+  const validity = sale ? { priceValidUntil: sale.lastDay.iso } : {}
   const variants = (product.variants ?? []).filter((v) => v.price > 0)
   const prices = variants.map((v) => v.price)
 
@@ -152,6 +155,7 @@ function buildOffers(product: Product, url: string): Record<string, unknown> | u
           sku: v.id,
           priceCurrency: 'USD',
           price: v.price.toFixed(2),
+          ...validity,
           availability: availability(v.stock),
           itemCondition: NEW_CONDITION,
           url,
@@ -169,6 +173,7 @@ function buildOffers(product: Product, url: string): Record<string, unknown> | u
     '@type': 'Offer',
     priceCurrency: 'USD',
     price: price.toFixed(2),
+    ...validity,
     availability: availability(product.stock),
     itemCondition: NEW_CONDITION,
     url,
@@ -186,14 +191,16 @@ function buildOffers(product: Product, url: string): Record<string, unknown> | u
  * - hasMerchantReturnPolicy — refunds are only for damaged, defective or wrong
  *   items (app/returns-policy); schema.org cannot say that without reading as a
  *   general "30-day returns" promise in search results.
+ *
+ * `sale` is the sale already taken off the product's prices, if one is running.
  */
-export function buildProductJsonLd(product: Product, siteUrl: string): Record<string, unknown> {
+export function buildProductJsonLd(product: Product, siteUrl: string, sale: Sale | null = null): Record<string, unknown> {
   const absolute = (u: string) => (u.startsWith('http') ? u : `${siteUrl}${u}`)
   const url = `${siteUrl}/products/${product.slug}`
   const images = (product.images?.length ? product.images : [product.image]).filter(Boolean).map(absolute)
   const description = truncateAtWord(plainDescription(product.description) || (product.subtitle || '').trim(), 500)
   const material = product.material?.trim()
-  const offers = buildOffers(product, url)
+  const offers = buildOffers(product, url, sale)
 
   return {
     '@context': 'https://schema.org',

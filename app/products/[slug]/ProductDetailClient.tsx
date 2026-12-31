@@ -165,7 +165,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const { variant, shownVariant, missing } = choice
   const price = shownVariant?.price ?? item.price
   const total = price * quantity
-  const onSale = !!item.compareAtPrice && item.compareAtPrice > price
+  const regularPrice = shownVariant?.compareAtPrice ?? item.compareAtPrice
+  const onSale = !!regularPrice && regularPrice > price
   // Beds/caves ship free at any order value (matches the TikTok-shop promo);
   // everything else earns free shipping at the order threshold.
   const alwaysFreeShipping = isFreeShippingSlug(item.slug)
@@ -283,7 +284,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
             <p className="pdp-price">
               <span className={onSale ? 'price--sale' : ''}>{usd(price)}</span>
-              {onSale && <s>{usd(item.compareAtPrice as number)}</s>}
+              {onSale && <s>{usd(regularPrice)}</s>}
             </p>
 
             {lead && <p className="pdp-lead">{lead}</p>}

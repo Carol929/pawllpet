@@ -9,6 +9,7 @@ import { getStripe } from '@/lib/stripe'
 import { calculateTax } from '@/lib/tax-rates'
 import { calculateShipping, calculateTotalWeight, isFreeShippingSlug, isShippingEligible, isPOBox, hasUnweighedItems } from '@/lib/shipping-rates'
 import { FREE_GIFT_MIN_PAID_TOTAL, freeGiftBlocked } from '@/lib/checkout-rules'
+import { activeSale, salePrice } from '@/lib/sale'
 import { validateRateId } from '@/lib/shipping'
 import { allComponentRefs, findComponentShortage, isBundleSlug, resolveComponents, sellableFrom, type StockLine } from '@/lib/bundles'
 import { loadComponentIndex } from '@/lib/bundle-stock'
@@ -77,6 +78,10 @@ export async function POST(request: NextRequest) {
     const lineItems: { price_data: { currency: string; product_data: { name: string; images?: string[] }; unit_amount: number; tax_behavior: 'exclusive' }; quantity: number }[] = []
     const orderItems: { productId: string; variantId?: string; name: string; image: string; price: number; quantity: number }[] = []
     let subtotal = 0
+    // The same sale the storefront showed. `subtotal` is what the items cost with
+    // the sale taken off, so the free-shipping and first-order minimums are
+    // checked against the amount the customer saw in the bag.
+    const sale = activeSale()
 
     for (const item of items) {
       const product = productMap.get(item.productId)
@@ -130,6 +135,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: `${product.name} only has ${product.stock} in stock` }, { status: 400 })
         }
       }
+      price = salePrice(price, sale)
       subtotal += price * item.quantity
 
       lineItems.push({

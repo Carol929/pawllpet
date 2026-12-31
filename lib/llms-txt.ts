@@ -3,6 +3,7 @@
 // numbers come from the same constants the storefront uses and the product and
 // article lists are generated, not typed.
 
+import type { Sale } from '@/lib/sale'
 import { FREE_STANDARD_THRESHOLD } from '@/lib/shipping-rates'
 
 interface LlmsProduct {
@@ -28,8 +29,9 @@ function priceLabel(product: LlmsProduct): string {
   return low === high ? `$${low.toFixed(2)}` : `$${low.toFixed(2)}–$${high.toFixed(2)}`
 }
 
-export function buildLlmsTxt(args: { siteUrl: string; products: LlmsProduct[]; posts: LlmsPost[] }): string {
-  const { siteUrl, products, posts } = args
+/** `sale` is the sale already taken off the products' prices, if one is running. */
+export function buildLlmsTxt(args: { siteUrl: string; products: LlmsProduct[]; posts: LlmsPost[]; sale?: Sale | null }): string {
+  const { siteUrl, products, posts, sale } = args
   const url = (path: string) => `${siteUrl}${path}`
 
   const lines = [
@@ -39,6 +41,7 @@ export function buildLlmsTxt(args: { siteUrl: string; products: LlmsProduct[]; p
     '',
     `Orders ship to the contiguous United States only (no Alaska, Hawaii, PO Box or APO/FPO addresses). Standard shipping is free on orders of $${FREE_STANDARD_THRESHOLD} or more, and pet beds and caves always ship free on standard; other shipping is quoted from live carrier rates at checkout. New customers get 10% off a first order of $50 or more, applied automatically at checkout. An account is required to check out.`,
     '',
+    ...(sale ? [`${sale.name.en}: ${sale.percentOff}% off everything through ${sale.lastDay.en}, ${sale.lastDay.iso.slice(0, 4)}. The prices below already include it.`, ''] : []),
     '## Products',
     '',
     ...products.map((p) => `- [${p.name}](${url(`/products/${p.slug}`)}): ${priceLabel(p)}, for ${forPet(p.petType)}`),
