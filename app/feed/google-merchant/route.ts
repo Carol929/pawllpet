@@ -1,6 +1,7 @@
 import { getProducts } from '@/lib/products'
 import { googleProductCategory, searchTitle } from '@/lib/product-search'
 import { DEFAULT_BRAND, plainDescription } from '@/lib/product-seo'
+import { activeSale } from '@/lib/sale'
 
 // Google Merchant Center product feed (RSS 2.0 + g: namespace). Free listings
 // on the Google Shopping tab pull from this — register the feed URL in
@@ -22,9 +23,19 @@ const MAX_DESCRIPTION = 5000
 const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 
+// Merchant Center's date format: 2016-02-24T11:07+0100
+const feedDate = (d: Date) => `${d.toISOString().slice(0, 16)}+0000`
+
 export async function GET() {
   // Full include: the feed needs every image, not just the first.
   const { products } = await getProducts({ full: true })
+
+  // The dates let Merchant Center drop the sale price on time even if it has not
+  // fetched the feed again since.
+  const sale = activeSale()
+  const saleDates = sale
+    ? `\n      <g:sale_price_effective_date>${feedDate(sale.startsAt)}/${feedDate(sale.endsAt)}</g:sale_price_effective_date>`
+    : ''
 
   const items = products
     .filter(p => p.price > 0 && p.image)
@@ -41,13 +52,17 @@ export async function GET() {
       // shipping_weight lets Merchant Center apply the same weight-tier rates
       // the checkout uses (lib/shipping-rates.ts)
       const shippingWeight = p.weight && p.weight > 0 ? `\n      <g:shipping_weight>${p.weight} lb</g:shipping_weight>` : ''
+      // <g:price> is the regular price; what the shopper pays goes in <g:sale_price>.
+      const onSale = !!p.compareAtPrice && p.compareAtPrice > p.price
+      const regularPrice = onSale ? (p.compareAtPrice as number) : p.price
+      const salePriceTags = onSale ? `\n      <g:sale_price>${p.price.toFixed(2)} USD</g:sale_price>${saleDates}` : ''
       return `    <item>
       <g:id>${escapeXml(p.id)}</g:id>
       <g:title>${escapeXml(searchTitle(p))}</g:title>
       <g:description>${escapeXml(description)}</g:description>
       <g:link>${escapeXml(`${siteUrl}/products/${p.slug}`)}</g:link>
       <g:image_link>${escapeXml(absolute(p.image))}</g:image_link>${additionalImages}
-      <g:price>${p.price.toFixed(2)} USD</g:price>
+      <g:price>${regularPrice.toFixed(2)} USD</g:price>${salePriceTags}
       <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
       <g:condition>new</g:condition>
       <g:brand>${escapeXml(p.brand?.trim() || DEFAULT_BRAND)}</g:brand>

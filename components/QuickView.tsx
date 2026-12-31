@@ -41,7 +41,8 @@ export function QuickView({ product: listed, onClose }: { product: Product; onCl
   const choice = useVariantChoice(listed)
   const { variant, shownVariant, missing } = choice
   const price = shownVariant?.price ?? listed.price
-  const onSale = !!listed.compareAtPrice && listed.compareAtPrice > price
+  const regularPrice = shownVariant?.compareAtPrice ?? listed.compareAtPrice
+  const onSale = !!regularPrice && regularPrice > price
   const stock = variant ? variant.stock : listed.stock ?? shownVariant?.stock ?? 0
   const soldOut = stock <= 0
   const detail = listed.subtitle ? tidyDashes(listed.subtitle) : cardDetail(listed.name)
@@ -69,7 +70,7 @@ export function QuickView({ product: listed, onClose }: { product: Product; onCl
             {detail && <p className="card-detail">{detail}</p>}
             <p className="pdp-price">
               <span className={onSale ? 'price--sale' : ''}>${price.toFixed(2)}</span>
-              {onSale && <s>${(listed.compareAtPrice as number).toFixed(2)}</s>}
+              {onSale && <s>${regularPrice.toFixed(2)}</s>}
             </p>
             <VariantPicker product={product} choice={{ ...choice, pick: (level, value) => { choice.pick(level, value); setQuantity(1) } }} zh={zh} />
             <div className="pdp-buy">

@@ -9,7 +9,7 @@
  * Prisma is mocked at the module boundary.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const db = vi.hoisted(() => ({
   product: { findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({ prisma: db }))
 // Import AFTER mocking
 import { getProducts } from '@/lib/products'
 import { filtersFromParams } from '@/lib/product-filters'
+import { STOREWIDE_SALE } from '@/lib/sale'
 
 // A products row as Prisma returns it: `price` is the column, `options` the
 // prices on its variant rows.
@@ -63,6 +64,8 @@ const catalog = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // Regular prices: the sale has its own tests (storewide-sale.test.ts).
+  vi.useFakeTimers({ toFake: ['Date'], now: STOREWIDE_SALE.endsAt })
   // The fake hands back every row whatever it is asked: a database that sorted
   // or filtered on the price column is exactly what must not be relied on.
   db.product.findMany.mockImplementation(async ({ take, skip }: { take?: number; skip?: number }) =>
@@ -72,6 +75,8 @@ beforeEach(() => {
   db.review.findMany.mockResolvedValue([])
   db.orderItem.findMany.mockResolvedValue([])
 })
+
+afterEach(() => { vi.useRealTimers() })
 
 const ids = (products: { id: string }[]) => products.map((p) => p.id)
 const priced = (products: { id: string; price: number }[]) => products.map((p) => `${p.id} ${p.price}`)

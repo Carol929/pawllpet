@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db'
 import { withBundleStock } from '@/lib/bundle-stock'
+import { activeSale, salePrice, type Sale } from '@/lib/sale'
 import { ratingsByProduct } from '@/lib/verified-reviews'
 export type { Product } from '@/lib/product-types'
 import type { Product } from '@/lib/product-types'
@@ -25,9 +26,9 @@ function toProductDTO(dbProduct: {
   categories?: { name: string; slug: string }[]
   images: { url: string }[]
   variants: { id?: string; name?: string; price: number; stock?: number; imageIndex?: number | null }[]
-}): Product {
+}, sale: Sale | null): Product {
   // Use minimum variant price when base price is 0
-  const displayPrice = dbProduct.price > 0
+  const regularPrice = dbProduct.price > 0
     ? dbProduct.price
     : dbProduct.variants.length > 0
       ? Math.min(...dbProduct.variants.map(v => v.price))
@@ -51,7 +52,7 @@ function toProductDTO(dbProduct: {
     category: dbProduct.category.slug,
     categories: dbProduct.categories?.map(c => c.slug),
     petType: dbProduct.petType as 'Dog' | 'Cat' | 'Both',
-    price: displayPrice,
+    price: salePrice(regularPrice, sale),
     // Filled in by forStorefront() from buyers' reviews. The products.rating
     // column is deliberately not read here.
     rating: 0,
@@ -62,9 +63,14 @@ function toProductDTO(dbProduct: {
     image: dbProduct.images[0]?.url || '/product-placeholder.svg',
     description: dbProduct.description,
     images: dbProduct.images.map(img => img.url),
-    variants: dbProduct.variants.filter(v => v.id && v.name) as Product['variants'],
+    // During a sale each option carries its own regular price: options of one
+    // product can cost different amounts, so one crossed-out price will not do.
+    variants: dbProduct.variants
+      .filter(v => v.id && v.name)
+      .map(v => (sale ? { ...v, price: salePrice(v.price, sale), compareAtPrice: v.price } : v)) as Product['variants'],
     stock: effectiveStock,
-    compareAtPrice: dbProduct.compareAtPrice,
+    // The price the sale is taken off, so the crossed-out price is one we really charge.
+    compareAtPrice: sale ? regularPrice : dbProduct.compareAtPrice,
     brand: dbProduct.brand,
     material: dbProduct.material,
     weight: dbProduct.weight,
@@ -127,6 +133,7 @@ export async function getProducts(filters?: {
   ids?: string[] // Fetch specific products by ID
   full?: boolean // Use full include (for detail pages)
 }): Promise<{ products: Product[]; total: number }> {
+  const sale = activeSale()
   const where: Record<string, unknown> = { status: 'live' }
   const andConditions: Record<string, unknown>[] = []
 
@@ -190,7 +197,7 @@ export async function getProducts(filters?: {
   if (sortsByShownValue || minPrice !== undefined || maxPrice !== undefined) {
     const matches = await prisma.product.findMany({ where, include, orderBy })
     const inRange = matches
-      .map(toProductDTO)
+      .map((product) => toProductDTO(product, sale))
       .filter((product) => (minPrice === undefined || product.price >= minPrice) && (maxPrice === undefined || product.price <= maxPrice))
     const listed = await forStorefront(inRange)
     if (sortBy === 'price_asc') listed.sort((a, b) => a.price - b.price)
@@ -211,11 +218,11 @@ export async function getProducts(filters?: {
 
   if (needsCount) {
     const [products, total] = await Promise.all([findPromise, prisma.product.count({ where })])
-    return { products: await forStorefront(products.map(toProductDTO)), total }
+    return { products: await forStorefront(products.map((product) => toProductDTO(product, sale))), total }
   }
 
   const products = await findPromise
-  return { products: await forStorefront(products.map(toProductDTO)), total: products.length }
+  return { products: await forStorefront(products.map((product) => toProductDTO(product, sale))), total: products.length }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -224,7 +231,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? (await forStorefront([toProductDTO(product)]))[0] : null
+  return product ? (await forStorefront([toProductDTO(product, activeSale())]))[0] : null
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
@@ -233,7 +240,7 @@ export async function getProductById(id: string): Promise<Product | null> {
     include: fullInclude,
   })
 
-  return product ? (await forStorefront([toProductDTO(product)]))[0] : null
+  return product ? (await forStorefront([toProductDTO(product, activeSale())]))[0] : null
 }
 
 export async function getCategories() {

@@ -12,17 +12,20 @@ import { useCart } from '@/lib/cart-context'
 import { useWishlist } from '@/lib/wishlist-context'
 import { holidayShippingNotice } from '@/lib/holiday'
 import { megaMenus, navLinks, type MegaMenu } from '@/lib/navigation'
+import { activeSale, saleNotice } from '@/lib/sale'
 import { HoverMenu } from '@/components/HoverMenu'
 
 const SearchPanel = dynamic(() => import('@/components/SearchPanel').then((m) => m.SearchPanel), { ssr: false })
 const MobileMenu = dynamic(() => import('@/components/MobileMenu').then((m) => m.MobileMenu), { ssr: false })
 
-// The holiday notice depends on today's date, so it is read on the client only
+// The holiday and sale notices depend on today's date, so they are read on the client only
 // (server snapshot = none). That keeps the server HTML and the first client
 // render identical however the page was cached.
 const subscribeNever = () => () => {}
 const readHolidayNotice = () => holidayShippingNotice(new Date())
 const noHolidayNotice = () => null
+const readSale = () => activeSale()
+const noSale = () => null
 
 /** Only languages with real translations; the others in lib/i18n are partial. */
 export const LANGUAGES = [['en', 'EN', 'English'], ['zh', '中', '中文']] as const
@@ -35,6 +38,7 @@ export default function Header() {
   const { totalItems, setDrawerOpen } = useCart()
   const { wishlistIds } = useWishlist()
   const holidayNotice = useSyncExternalStore(subscribeNever, readHolidayNotice, noHolidayNotice)
+  const sale = useSyncExternalStore(subscribeNever, readSale, noSale)
   const zh = locale === 'zh'
 
   const [scrolled, setScrolled] = useState(false)
@@ -85,11 +89,16 @@ export default function Header() {
       <div className="promo-bar" data-nosnippet="" role="region" aria-label={zh ? '优惠信息' : 'Store promotions'}>
         <div className="container promo-inner">
           {holidayNotice && <span>{holidayNotice}</span>}
+          {sale && <span>{saleNotice(sale, zh)}</span>}
           <span className="promo-wide">{t('header', 'topBanner')}</span>
-          <span className="promo-wide">{t('header', 'promoFirstOrder')}</span>
-          <span className="promo-narrow">
-            {zh ? '满 $35 免运费 · 首单满 $50 减 10%' : 'Free shipping over $35 · 10% off first orders of $50+'}
-          </span>
+          {/* The bar stays one line: the sale notice arrives after the page has
+              rendered, and a second line would push everything down. */}
+          <span className={sale ? 'promo-roomy' : 'promo-wide'}>{t('header', 'promoFirstOrder')}</span>
+          {!sale && (
+            <span className="promo-narrow">
+              {zh ? '满 $35 免运费 · 首单满 $50 减 10%' : 'Free shipping over $35 · 10% off first orders of $50+'}
+            </span>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,9 @@
 .promo-bar { background: var(--ink); color: #F1E8DC; font-size: .8125rem; }
 .promo-inner { display: flex; justify-content: center; flex-wrap: wrap; gap: .1rem 2.5rem; padding-block: .5rem; text-align: center; line-height: 1.5; }
 .promo-narrow { display: none; }
+@media (max-width: 1180px) {
+  .promo-roomy { display: none; }
+}
 @media (max-width: 900px) {
   .promo-wide { display: none; }
   .promo-narrow { display: inline; }

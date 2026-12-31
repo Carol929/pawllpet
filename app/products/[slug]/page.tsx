@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getProductBySlug } from '@/lib/products'
 import { buildProductBreadcrumbs, searchTitle } from '@/lib/product-search'
 import { buildMetaDescription, buildProductJsonLd } from '@/lib/product-seo'
+import { activeSale } from '@/lib/sale'
 import { ProductDetailClient } from './ProductDetailClient'
 
 // Prisma reads aren't fetch, so Next can't detect this route as dynamic and would
@@ -47,7 +48,7 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
 
   // Brand fallback, price range for variants, free-shipping details where the
   // rate is certain — see lib/product-seo.ts for what is deliberately left out.
-  const jsonLd = buildProductJsonLd(product, siteUrl)
+  const jsonLd = buildProductJsonLd(product, siteUrl, activeSale())
   const breadcrumbs = buildProductBreadcrumbs(product, siteUrl)
 
   return (

@@ -16,7 +16,7 @@ export type Product = {
   image: string
   description: string
   images?: string[]
-  variants?: { id: string; name: string; price: number; stock: number; imageIndex?: number | null }[]
+  variants?: { id: string; name: string; price: number; compareAtPrice?: number | null; stock: number; imageIndex?: number | null }[]
   stock?: number
   compareAtPrice?: number | null
   brand?: string | null
